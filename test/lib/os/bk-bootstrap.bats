@@ -231,30 +231,6 @@ for option in nounset errexit pipefail; do
 done
 echo "${on[*]}"
 CASE
-
-# PS4 is set explicitly, so that a PS4 exported into the test run's own
-# environment doesn't decide the outcome.
-# shellcheck disable=SC2016  # the expected output is PS4's unexpanded text
-test::case_run "bootstrap: replaces bash's default PS4 and exports it" 0 \
-  'exported +(${BASH_SOURCE##*/}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }' \
-  <<'CASE'
-PS4='+ '
-. "${TEST_BOOTSTRAP}"
-scope=local
-if [[ "$(declare -p PS4)" == 'declare -x '* ]]; then
-  scope=exported
-fi
-echo "${scope} ${PS4}"
-CASE
-
-# What kcov's bash helper sets before the traced script runs.
-# shellcheck disable=SC2016  # the expected output is PS4's unexpanded text
-test::case_run 'bootstrap: keeps a PS4 set before it is sourced' 0 \
-  'kcov@${BASH_SOURCE}@${LINENO}@' <<'CASE'
-PS4='kcov@${BASH_SOURCE}@${LINENO}@'
-. "${TEST_BOOTSTRAP}"
-echo "${PS4}"
-CASE
   assert_success
   assert_output 'nounset errexit pipefail'
 }
@@ -262,16 +238,20 @@ CASE
 # Under `make coverage`, xtrace is on in every case, with kcov's PS4. Cases
 # that set a PS4 turn xtrace off first, or kcov would see trace lines it
 # can't read.
-@test "bootstrap: sets its PS4 over bash's default" {
+@test "bootstrap: sets its PS4 over bash's default and exports it" {
   case_run <<'CASE'
 set +x
 PS4='+ '
 . "${TEST_BOOTSTRAP}"
-printf '%s\n' "${PS4}"
+scope=local
+if [[ "$(declare -p PS4)" == 'declare -x '* ]]; then
+  scope=exported
+fi
+printf '%s %s\n' "${scope}" "${PS4}"
 CASE
   assert_success
   # shellcheck disable=SC2016  # the PS4 the bootstrap sets, unexpanded
-  assert_output '+(${BASH_SOURCE##*/}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
+  assert_output 'exported +(${BASH_SOURCE##*/}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
 }
 
 @test "bootstrap: sets its PS4 when none is set" {
