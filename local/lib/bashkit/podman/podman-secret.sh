@@ -124,7 +124,8 @@ podman::secret_create_replace_from_stdin() {
   readonly labels
   log_debug "$(declare -p labels)"
 
-  # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
+  # Set and read through core::with_xtrace_suppressed's nameref
+  # shellcheck disable=SC2034
   local xtrace_state_saved
   core::with_xtrace_suppressed "save" xtrace_state_saved
 
@@ -132,6 +133,7 @@ podman::secret_create_replace_from_stdin() {
   input="$(cat)"
   readonly input
   if [[ -z "${input}" ]]; then
+    core::with_xtrace_suppressed "restore" xtrace_state_saved
     core::fail "${FUNCNAME[0]}() stdin cannot be empty. failed to create ${secret_name}" \
       || return
   fi

@@ -3,9 +3,9 @@
 # File-reading helpers: read a file (or stdin) into memory, with or without
 # preserving trailing newlines, and parse a file's extension.
 
-# shellcheck source=logger-utils.sh
+# shellcheck source=contract-utils.sh
 . /dev/null
-import core/logger-utils.sh
+import core/contract-utils.sh
 
 # core::file_read_builtin([file])
 #
@@ -37,13 +37,21 @@ core::file_read_builtin() {
   log_sensitive "$(declare -p input)"
   [[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
 
+  # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
+  local xtrace_state_saved
+  core::with_xtrace_suppressed "save" xtrace_state_saved
+
   local output
   output="$(<"${input}")"
   readonly output
   log_sensitive "$(declare -p output)"
-  [[ -n "${output:-}" ]] || { core::fail "failed to parse input file ${input} into output" || return; }
+  if [[ -z "${output:-}" ]]; then
+    core::with_xtrace_suppressed "restore" xtrace_state_saved
+    core::fail "failed to parse input file ${input} into output" || return
+  fi
 
   printf "%s" "${output}"
+  core::with_xtrace_suppressed "restore" xtrace_state_saved
 }
 
 # core::file_read_preserve_newlines([file])
@@ -75,13 +83,21 @@ core::file_read_preserve_newlines() {
   log_sensitive "$(declare -p input)"
   [[ -n "${input}" ]] || { core::fail "input cannot be empty string" || return; }
 
+  # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
+  local xtrace_state_saved
+  core::with_xtrace_suppressed "save" xtrace_state_saved
+
   local output
   IFS= read -r -d '' output < "${input}" || true
   readonly output
   log_sensitive "$(declare -p output)"
-  [[ -n "${output:-}" ]] || { core::fail "failed to parse input file ${input} into output" || return; }
+  if [[ -z "${output:-}" ]]; then
+    core::with_xtrace_suppressed "restore" xtrace_state_saved
+    core::fail "failed to parse input file ${input} into output" || return
+  fi
 
   printf "%s" "${output}"
+  core::with_xtrace_suppressed "restore" xtrace_state_saved
 }
 
 # core::file_parse_extension([file])

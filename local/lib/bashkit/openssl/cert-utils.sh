@@ -3,9 +3,9 @@
 # ECC private-key and self-signed-certificate generation helpers built on
 # openssl: openssl::private_key_gen, openssl::self_signed_cert_gen.
 
-# shellcheck source=../core/logger-utils.sh
+# shellcheck source=../core/contract-utils.sh
 . /dev/null
-import core/logger-utils.sh
+import core/contract-utils.sh
 
 # openssl::private_key_gen()
 #
@@ -80,13 +80,22 @@ USAGE
 #   1 if stdin is empty or option-parsing fails.
 openssl::self_signed_cert_gen() {
   log_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
+
+  # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
+  local xtrace_state_saved
+  core::with_xtrace_suppressed "save" xtrace_state_saved
+
   local input
   input="$(cat)"
   readonly input
-
-  [[ -n "${input:-}" ]] || {
+  if [[ -z "${input:-}" ]]; then
+    core::with_xtrace_suppressed "restore" xtrace_state_saved
     core::fail "Private key must be provided via stdin." || return
-  }
+  fi
+
+  # xtrace doesn't print redirections, so the here-string that feeds the key
+  # to openssl below stays out of the trace.
+  core::with_xtrace_suppressed "restore" xtrace_state_saved
 
   local -i days=1825
   local -a san_values

@@ -76,6 +76,10 @@ core::sha512sum_check_stdin() {
 core::sha512sum_gen() {
   log_debug "Starting ${FUNCNAME[0]}()"
 
+  # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
+  local xtrace_state_saved
+  core::with_xtrace_suppressed "save" xtrace_state_saved
+
   local input
   if (( $# )); then
     log_debug "input from \$1"
@@ -84,9 +88,14 @@ core::sha512sum_gen() {
     log_debug "input from stdin."
     input="$(cat)"
   else
+    core::with_xtrace_suppressed "restore" xtrace_state_saved
     core::fail "input cannot be null." || return
   fi
   readonly input
+
+  # xtrace doesn't print redirections, so the here-string below stays out of
+  # the trace.
+  core::with_xtrace_suppressed "restore" xtrace_state_saved
 
   core::sha512sum_gen_stdin <<< "${input}"
 }
