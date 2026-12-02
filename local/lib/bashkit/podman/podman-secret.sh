@@ -104,18 +104,6 @@ podman::secret_create_replace_from_stdin() {
   core::require_operands 1 "$@" || return
   local -r secret_name="${1:-}"
 
-  local xtrace_state_saved
-  core::with_xtrace_suppressed "save" xtrace_state_saved
-  # shellcheck disable=SC2034
-  log_debug "$(declare xtrace_state_saved)"
-
-  local input
-  input="$(cat)"
-  readonly input
-  [[ -n "${input}" ]] || {
-    core::fail "${FUNCNAME[0]}() stdin cannot be empty." || return
-  }
-
   local -a labels=()
   local remote_origin_url
   if remote_origin_url="$(git config get remote.origin.url)"; then
@@ -136,20 +124,34 @@ podman::secret_create_replace_from_stdin() {
   readonly labels
   log_debug "$(declare -p labels)"
 
-  if printf '%s' "${input}" | podman secret \
-        create \
-        --replace \
-        "${labels[@]}" \
-        "${secret_name}" \
-        -; then
+  # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
+  local xtrace_state_saved
+  core::with_xtrace_suppressed "save" xtrace_state_saved
 
-      core::with_xtrace_suppressed "restore" xtrace_state_saved
-    else
-      local msg="${FUNCNAME[0]}() failed to create podman secret"
-      msg+=": ${secret_name}"
-      readonly msg
-      core::fail "${msg}" || return
+  local input
+  input="$(cat)"
+  readonly input
+  if [[ -z "${input}" ]]; then
+    core::fail "${FUNCNAME[0]}() stdin cannot be empty. failed to create ${secret_name}" \
+      || return
   fi
+
+  if ! printf '%s' "${input}" | podman secret create \
+    --replace \
+    "${labels[@]}" \
+    "${secret_name}" \
+    -; then
+
+    # TODO set this as a trap call wrapped in a function.
+    # either only for this function or everywhere.
+    core::with_xtrace_suppressed "restore" xtrace_state_saved
+    core::fail "${FUNCNAME[0]}() failed to create podman secret: ${secret_name}" \
+      || return
+  fi
+
+  # TODO set this as a trap call wrapped in a function.
+  # either only for this function or everywhere.
+  core::with_xtrace_suppressed "restore" xtrace_state_saved
 }
 
 # podman::secret_showsecret(name)
