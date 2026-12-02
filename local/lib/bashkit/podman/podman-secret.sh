@@ -104,6 +104,11 @@ podman::secret_create_replace_from_stdin() {
   core::require_operands 1 "$@" || return
   local -r secret_name="${1:-}"
 
+  local xtrace_state_saved
+  core::with_xtrace_suppressed "save" xtrace_state_saved
+  # shellcheck disable=SC2034
+  log_debug "$(declare xtrace_state_saved)"
+
   local input
   input="$(cat)"
   readonly input
@@ -131,19 +136,20 @@ podman::secret_create_replace_from_stdin() {
   readonly labels
   log_debug "$(declare -p labels)"
 
-  printf '%s' "${input}" \
-    | podman secret \
+  if printf '%s' "${input}" | podman secret \
         create \
         --replace \
         "${labels[@]}" \
         "${secret_name}" \
-        - \
-    || {
+        -; then
+
+      core::with_xtrace_suppressed "restore" xtrace_state_saved
+    else
       local msg="${FUNCNAME[0]}() failed to create podman secret"
       msg+=": ${secret_name}"
       readonly msg
       core::fail "${msg}" || return
-    }
+  fi
 }
 
 # podman::secret_showsecret(name)
