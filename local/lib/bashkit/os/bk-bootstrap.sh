@@ -40,6 +40,11 @@
 # every library would be loaded again by its next import.
 [[ "${__bk__bootstrapped:-}" != "true" ]] || return 0
 
+# Only replaces bash's default PS4. A coverage tool that reads xtrace output,
+# such as kcov, sets its own PS4 before the script runs and recognizes trace
+# lines by it. Replacing it there loses coverage for everything traced
+# afterwards, and kcov prints each of those lines to stderr.
+#
 # From: http://wiki.bash-hackers.org/scripting/debuggingtips
 #
 # Only over bash's default: a PS4 the caller set is kept. kcov, for one,
