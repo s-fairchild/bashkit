@@ -3,8 +3,8 @@ name: linting-code
 description: >
   Lints the shell scripts in this bashkit repo (local/bin, local/lib/bashkit) using ShellCheck
   via `make lint` and the checked-in .shellcheckrc. Use whenever checking code quality or fixing
-  lint errors here. This repo has no pre-commit, and its behavior tests run separately
-  (`make test`) — see
+  lint errors here. lefthook runs the same check on staged files, and the bats suites run
+  separately (`make test`) — see
   hack/vendor/bash-logger's own linting-code skill for a differently-configured sibling
   submodule; don't reuse its commands here.
 ---
@@ -13,8 +13,12 @@ description: >
 
 bashkit is a standalone, independently versioned library vendored as a git submodule. It has
 one lint target, `make lint`, which runs ShellCheck over every shell file using the checked-in
-`.shellcheckrc`, the files in `test/` included. There is no pre-commit config. Behavior tests
-are separate: `make test` (see `CLAUDE.md`).
+`.shellcheckrc`: libraries, wrappers, and the `.bats` suites and `.bash`/`.sh` helpers in `test/`,
+but not the bats submodules in `test/vendor/`. `.lefthook.yaml` runs ShellCheck on staged files
+before each commit (`lefthook install`). Tests are separate: `make test` (see `CLAUDE.md`).
+
+The `.bats` files carry one file-wide `# shellcheck disable=SC2312` with its reason: the
+`$(...)` operands of assertions and stub plans fail the test themselves when they fail.
 
 ## Tools and where configuration lives
 
@@ -73,14 +77,16 @@ finds depends on where bash-logger is installed, so its `# shellcheck source=` d
 
 ### Confirm it actually behaves, not just parses
 
-Only `os/bk-bootstrap.sh`, `array/contains.sh`, and the log-file selection in
-`core/logger-utils.sh` have behavior tests so far (`make test`, `test/<dir>/<file>-test.sh`), plus
-`test/lib/sourcing-test.sh`, which checks that every file can be sourced again without changing
-anything. ShellCheck can't verify a function's runtime behavior (e.g. that
-`core::require_operands` actually rejects a missing operand, or that a `virsh::*` wrapper
-forwards its arguments correctly) — only that the shell syntax and common pitfalls are clean.
-After ShellCheck passes, validate by sourcing `os/bk-bootstrap.sh` and importing the file once
-`vendor/bash-logger` is initialized (see `CLAUDE.md`), or by writing a throwaway script that
+Every library file that defines functions, and every wrapper, has a bats suite (`make test`;
+`test/lib/<dir>/<file>.bats` and `test/bin/<name>.bats`). The umbrella files and
+`core/bin-utils.sh` only import, and `test/lib/sourcing.bats` and the package tests in
+`test/lib/os/bk-bootstrap.bats` cover them. ShellCheck can't verify a function's runtime
+behavior (e.g. that `core::require_operands` actually rejects a missing operand, or that a
+`virsh::*` wrapper forwards its arguments correctly) — only that the shell syntax and common
+pitfalls are clean. After ShellCheck passes, run the file's suite
+(`test/vendor/bats-core/bin/bats test/lib/<dir>/<file>.bats`) and add a test for what changed.
+For a quick check outside bats, source `os/bk-bootstrap.sh` and import the file once
+`vendor/bash-logger` is initialized (see `CLAUDE.md`), or write a throwaway script that
 defines stub versions of the logging API first (`init_logger`, `log_debug`/`log_info`/`log_warn`/
 `log_error`/`log_fatal`/`log_sensitive`) — defining `init_logger` makes `core::logger_init` skip
 loading bash-logger — then sources the bootstrap, imports the file, and calls the functions

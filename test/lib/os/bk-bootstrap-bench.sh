@@ -2,18 +2,28 @@
 #
 # Times loading bashkit through os/bk-bootstrap.sh's `import` against sourcing
 # the same files directly, and then the steps of an import that has nothing
-# left to load. Not a test: `make test` doesn't run it. Run it directly when
-# changing the bootstrap:
+# left to load. Not a test: `make test` runs only .bats files. Run it directly
+# when changing the bootstrap:
 #
-#   test/os/bk-bootstrap-bench.sh
+#   test/lib/os/bk-bootstrap-bench.sh
 #
 # Needs vendor/bash-logger (`git submodule update --init`).
 
-# shellcheck source=../test-utils.sh
-. "$(dirname -- "${BASH_SOURCE[0]}")/../test-utils.sh"
-test::suite_init || exit
-# Timings are of loading only: no log file.
-unset -v BASHKIT_LOG_DIR
+set -o nounset
+
+TEST_LIB="$(cd "${BASH_SOURCE[0]%/*}/../../../local/lib/bashkit" && pwd -P)" \
+  || exit
+TEST_BOOTSTRAP="${TEST_LIB}/os/bk-bootstrap.sh"
+TEST_WORK="$(mktemp -d "${TMPDIR:-/tmp}/bashkit-bench.XXXXXX")" || exit
+trap 'rm -rf -- "${TEST_WORK}"' EXIT
+readonly TEST_LIB TEST_BOOTSTRAP TEST_WORK
+export TEST_LIB TEST_BOOTSTRAP TEST_WORK
+
+# Timings are of loading only: no log file, and the developer's own settings
+# don't apply.
+unset -v CDPATH BASHKIT_LOG_FILE BASHKIT_LOG_DIR BASHKIT_LOG_CONFIG \
+  BASHKIT_LOG_CONFIG_DIR BASHKIT_VERBOSE BASHKIT_QUIET BASHKIT_LEVEL
+export BASHKIT_ENV="test"
 
 # bench::script_time(label script)
 #
@@ -61,15 +71,18 @@ readonly packages umbrellas
 
 echo "Loading ${packages[*]}:"
 bench::script_time 'bash alone' ':'
-bench::script_time 'sourcing the umbrella files directly' \
-  "$(printf '. %q\n' "${umbrellas[@]}")"
 bench::script_time 'the bootstrap alone' ". '${TEST_BOOTSTRAP}'"
+# The libraries load their own dependencies with `import`, so the bootstrap
+# comes first: without it, `import` is ImageMagick's import(1), which waits
+# for a mouse click. The umbrella files themselves go through the builtin.
+bench::script_time 'the bootstrap, then sourcing the umbrella files' \
+  ". '${TEST_BOOTSTRAP}'; $(printf 'builtin source %q; ' "${umbrellas[@]}")"
 bench::script_time 'the bootstrap and import' \
   ". '${TEST_BOOTSTRAP}'; import ${packages[*]}"
 
 echo
 echo "An import that has nothing left to load, per call:"
-test::fixture_write 'steps.sh' <<'STEPS'
+cat > "${TEST_WORK}/steps.sh" <<'STEPS'
 . "${TEST_BOOTSTRAP}"
 import "$@" 2> /dev/null
 

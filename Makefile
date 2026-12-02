@@ -6,26 +6,49 @@ help: ## Show this help message
 
 .PHONY: help
 
-# Every shell file: libs and tests by extension, wrappers by location (no
-# extension).
-LINT_FILES := $(shell find local test -type f \( -name '*.sh' -o -path 'local/bin/*' \) | sort)
+# Every shell file: libs, tests and helpers by extension, wrappers by
+# location (no extension). Not test/vendor/, the bats submodules, which
+# have their own lint tooling.
+LINT_FILES := $(shell find local test -path test/vendor -prune -o -type f \
+	\( -name '*.sh' -o -name '*.bash' -o -name '*.bats' -o -path 'local/bin/*' \) \
+	-print | sort)
 
 lint: ## Lint all shell files with ShellCheck using .shellcheckrc (docs/STYLEGUIDE.md)
 	shellcheck $(LINT_FILES)
 
 .PHONY: lint
 
-# Every test file. Other scripts in test/, such as *-bench.sh, are run by hand.
-TEST_FILES := $(shell find test -type f -name '*-test.sh' | sort)
+test_bats_bin := test/vendor/bats-core/bin/bats
+# bats runs the tests of a file in parallel with GNU parallel. Without it,
+# they run one at a time.
+test_jobs := $(if $(shell command -v parallel 2> /dev/null),--jobs $(shell nproc 2> /dev/null || echo 1))
+# Only our own test dirs -- NOT `test` itself, which would make --recursive
+# descend into the vendored bats-core/bats-support/bats-assert/bats-file/
+# bats-mock submodules' own .bats suites. test/bin holds tests for
+# local/bin/* and test/lib those for local/lib/bashkit/**/*.sh. Only the
+# ones that exist are passed: bats fails the whole run on a path that
+# doesn't.
+test_dirs := $(wildcard test/bin test/lib)
 
-test: ## Run the behavior tests in test/ (the package tests need vendor/bash-logger)
-	@status=0
-	for file in $(TEST_FILES); do
-	  bash "$${file}" || status=1
-	done
-	exit "$${status}"
+test: ## Run the bats suites in test/ in parallel (needs the test/vendor/* and vendor/bash-logger submodules)
+	${test_bats_bin} \
+		${test_jobs} \
+		--no-parallelize-across-files \
+		--recursive ${test_dirs} \
+		--show-output-of-passing-tests \
+		--pretty
 
-.PHONY: test
+# Through test/coverage.sh, which keeps kcov from tracing bats itself and
+# losing most of the run; its header explains why.
+coverage: ## Run the bats suites under kcov and write an HTML coverage report to coverage-report/
+	command -v kcov > /dev/null 2>&1 || { echo "kcov not found; install kcov to run 'make coverage'" >&2; exit 1; }
+	rm -rf coverage-report
+	kcov --include-path=local/bin,local/lib/bashkit \
+		coverage-report \
+		test/coverage.sh ${test_bats_bin} \
+		--recursive ${test_dirs}
+
+.PHONY: test coverage
 
 # Mounts the checkout and git's common dir the way the gitleaks hook in
 # .lefthook.yaml does, so the scan works in a worktree or a submodule; the

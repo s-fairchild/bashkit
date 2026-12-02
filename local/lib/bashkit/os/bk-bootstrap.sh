@@ -17,7 +17,8 @@
 # Sourcing this file changes the calling shell:
 #
 #   - It sets nounset, errexit and pipefail, and a PS4 that shows the file,
-#     line and function under xtrace.
+#     line and function under xtrace, unless the caller has set a PS4 of its
+#     own.
 #   - `source` and `.` become aliases for os::import_one in every file parsed
 #     afterwards. A file that a library sources itself is recorded that way,
 #     and a later `import` doesn't load it again.
@@ -40,7 +41,12 @@
 [[ "${__bk__bootstrapped:-}" != "true" ]] || return 0
 
 # From: http://wiki.bash-hackers.org/scripting/debuggingtips
-export PS4='+(${BASH_SOURCE##*/}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
+#
+# Only over bash's default: a PS4 the caller set is kept. kcov, for one,
+# measures coverage by reading the xtrace lines its own PS4 marks.
+if [[ "${PS4:-+ }" == '+ ' ]]; then
+  export PS4='+(${BASH_SOURCE##*/}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
+fi
 
 # Bash will remember & return the highest exitcode in a chain of pipes.
 # This way you can catch the error inside pipes, e.g. mysqldump | gzip

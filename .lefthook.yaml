@@ -1,4 +1,9 @@
 # https://lefthook.dev/configuration/
+#
+# lefthook leaves submodule pointer changes (gitlinks) out of {staged_files},
+# so no glob below ever matches a staged bump of vendor/bash-logger or a
+# test/vendor/ bats submodule. pre-push runs the tests with no glob to cover
+# that.
 glob_matcher: doublestar
 
 pre-commit:
@@ -9,10 +14,21 @@ pre-commit:
         - "**/*.sh"
         - "**/*.env"
         - "**/*.envrc"
+        - "**/*.bats"
+        - "**/*.bash"
         - "local/bin/*"
       exclude:
-        - vendor/*
+        - "vendor/**"
+        - "test/vendor/**"
       run: shellcheck "{staged_files}"
+
+    # The suites run local/bin/ and local/lib/ code, so any change under
+    # local/ or test/ can affect them. They run against the working tree.
+    test:
+      glob:
+        - "local/**"
+        - "test/**"
+      run: make test
 
     # Scans staged changes with .gitleaks.toml. In a `git worktree` or a
     # submodule, .git is a file pointing outside the checkout, so the checkout
@@ -43,3 +59,8 @@ pre-commit:
             fi
             exec gitleaks git --pre-commit --staged --redact --no-banner -v "$1"
           ' sh "${top}"
+
+pre-push:
+  commands:
+    test:
+      run: make test

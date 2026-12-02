@@ -261,15 +261,27 @@ on staged files before each commit once you run `lefthook install`. See
 including linting from within a consuming repo and the `SC1091` findings to
 expect standalone.
 
-Run the behavior tests with:
+The tests are [bats](https://github.com/bats-core/bats-core) suites in
+`test/`, with bats-core, bats-support, bats-assert, bats-file and bats-mock
+vendored as submodules under `test/vendor/`. Check those out, and
+`vendor/bash-logger`, first:
 
 ```bash
-make test
+git submodule update --init
+make test       # every suite; in parallel when GNU parallel is installed
+make coverage   # the same under kcov; HTML report in coverage-report/
 ```
 
-They are plain bash (no bats) in `test/`, one `<dir>/<file>-test.sh` per
-library file, and each can be run on its own. Only `os/bk-bootstrap.sh`,
-`array/contains.sh`, and the log-file selection in `core/logger-utils.sh`
-have tests so far. For any other file, validate runtime
-behavior by sourcing it directly once `vendor/bash-logger` is checked out
-(`git submodule update --init`).
+`test/lib/<dir>/<file>.bats` tests `local/lib/bashkit/<dir>/<file>.sh`, and
+`test/bin/<name>.bats` tests `local/bin/<name>`. One file runs on its own,
+from any directory:
+
+```bash
+test/vendor/bats-core/bin/bats test/lib/virsh/virsh-network.bats
+```
+
+Commands the code runs (podman, virsh, kubectl, kustomize, flatpak, git) are
+mocked with bats-mock; jq, openssl, tar and the coreutils are real. Tests
+marked `skip "known bug: ..."` describe the correct behavior of a known
+defect, and fail if the skip is removed before the defect is fixed.
+`test/test_helper.bash` explains how to write one.

@@ -137,7 +137,7 @@ initializing the logger, `set` or `shopt`, a trap, writing a file, or
 appending to an array. Put it in a function the caller runs, or in a
 wrapper's entry-point guard (§6.1).
 
-`test/lib/sourcing-test.sh` checks this rule for every file.
+`test/lib/sourcing.bats` checks this rule for every file.
 
 The one exception is `os/bk-bootstrap.sh`, which keeps its own guard. It
 records which files were imported, and running it again would empty that
