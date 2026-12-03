@@ -128,12 +128,16 @@ podman::secret_create_replace_from_stdin() {
   # shellcheck disable=SC2034
   local xtrace_state_saved
   core::with_xtrace_suppressed "save" xtrace_state_saved
+  # Restores xtrace on every return from here on, failure or not. The trap
+  # clears itself: bash only saves the caller's RETURN trap if it has one,
+  # so otherwise this one would fire again when the caller returns, where
+  # xtrace_state_saved is unset.
+  trap 'trap - RETURN; core::with_xtrace_suppressed "restore" xtrace_state_saved' RETURN
 
   local input
   input="$(cat)"
   readonly input
   if [[ -z "${input}" ]]; then
-    core::with_xtrace_suppressed "restore" xtrace_state_saved
     core::fail "${FUNCNAME[0]}() stdin cannot be empty. failed to create ${secret_name}" \
       || return
   fi
@@ -144,16 +148,9 @@ podman::secret_create_replace_from_stdin() {
     "${secret_name}" \
     -; then
 
-    # TODO set this as a trap call wrapped in a function.
-    # either only for this function or everywhere.
-    core::with_xtrace_suppressed "restore" xtrace_state_saved
     core::fail "${FUNCNAME[0]}() failed to create podman secret: ${secret_name}" \
       || return
   fi
-
-  # TODO set this as a trap call wrapped in a function.
-  # either only for this function or everywhere.
-  core::with_xtrace_suppressed "restore" xtrace_state_saved
 }
 
 # podman::secret_showsecret(name)
