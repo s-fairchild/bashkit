@@ -25,8 +25,9 @@ teardown() {
   bashkit_run kube::kustomize_build "${TEST_DIR}/overlay"
   assert_success
   assert_output 'kind: ConfigMap'
-  assert_stderr_line "[INFO] kustomize build ${TEST_DIR}/overlay"
-  assert_stderr_line 'Warning: deprecated field'
+  # assert_stderr_line --index 0 "[INFO] kustomize build ${TEST_DIR}/overlay"
+  assert_stderr_line --index 0 "[INFO] 'kustomize' 'build' '${TEST_DIR}/overlay'"
+  assert_stderr_line --index 1 'Warning: deprecated field'
 
   unstub kustomize
 }

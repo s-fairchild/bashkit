@@ -122,8 +122,9 @@ teardown() {
   bashkit_run -i 'kind: ConfigMap' kube::kubectl_apply
   assert_success
   assert_file_contains "${TEST_DIR}/applied.yaml" '^kind: ConfigMap$'
-  assert_stderr_line '[INFO] kubectl apply -f -'
-  assert_stderr_line '[INFO] configmap/app created'
+  # assert_stderr_line '[INFO] kubectl apply -f -'
+  assert_stderr_line --index 0 '[INFO] "'"kubectl"'" "'"apply"'" "'"-f"'" "'"-"'"'
+  assert_stderr_line --index 1 '[INFO] configmap/app created'
 
   unstub kubectl
 }
