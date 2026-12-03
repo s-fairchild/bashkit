@@ -755,10 +755,9 @@ another reason. Don't copy their patterns.
 | `podman/podman-{build,container,volume}.sh` | Stale `# hack/lib/...` path header before the ShellCheck line | §1.2, §1.3 |
 | `ignition/{butane,ignition-validate,serve}.sh` | Header comment comes before `# shellcheck shell=bash` | §1.2 |
 | `local/bin/envsubst` | `# shellcheck shell=bash` instead of a shebang | §1.2 |
-| `core/bin-utils.sh`, `core/yq-utils.sh`, `k3s/token-utils.sh`, `kube/kube.sh` | No file header comment | §1.3 |
+| `core/bin-utils.sh`, `core/yq-utils.sh`, `kube/kube.sh` | No file header comment | §1.3 |
 | `podman/podman-build.sh` | Unprefixed constants (`ARGFILE_CONF`, `PODMAN_BUILD_*`) | §3.2 |
 | `openssl/cert-utils.sh` | `local -r x="$(...)"` | Google (declare and assign separately) |
-| `k3s/token-utils.sh` | `which`; function comment names don't match the functions (`k3s_gen_token*`) | §8, §4.1 |
 | Several files | Function comments missing `Globals:` or other sections | §4.1 |
 | `virsh/virsh-network.sh` (`virsh::net_define`) | Writes the network XML to a `mktemp` file with no stated reason. `virsh net-define <(printf ...)` may work instead; test it before changing | §4.7 |
 | `core/sha512sum-utils.sh` | Function comments list arguments as `*) input - ...` instead of `$@` | §4.1 |
