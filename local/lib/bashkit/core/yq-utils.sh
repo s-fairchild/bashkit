@@ -6,6 +6,9 @@ import core/contract-utils.sh
 # shellcheck source=../../../bin/yq
 . /dev/null
 import ../../../bin/yq
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 core::yq_validate_output() {
   log_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
@@ -15,12 +18,12 @@ core::yq_validate_output() {
   local -r yaml_file="${3:-[No file provided]}"
 
   [[ -n "${test_output:-}" ]] || {
-    core::fail "${yaml_file} - ${yaml_key} is empty string." \
+    os::throw "${yaml_file} - ${yaml_key} is empty string." \
       || return
   }
 
   [[ "${test_output}" != "null" ]] || {
-    core::fail "${yaml_file} - has no ${yaml_key}" \
+    os::throw "${yaml_file} - has no ${yaml_key}" \
       || return
   }
 }

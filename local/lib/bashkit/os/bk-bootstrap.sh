@@ -83,6 +83,12 @@ declare -g __bk__fd_path
 __bk__fd_path="$(dirname <(echo))"
 declare -gi __bk__fd_length=$(( ${#__bk__fd_path} + 1 ))
 
+#########################
+### LOGGING FUNCTIONS ###
+#########################
+
+source "${BASH_SOURCE[0]%/*}/exceptions.sh"
+
 ###########################
 ### BOOTSTRAP FUNCTIONS ###
 ###########################
@@ -101,114 +107,6 @@ declare -gi __bk__fd_length=$(( ${#__bk__fd_path} + 1 ))
 # Returns:
 #   Always 0.
 os::namespace() { :; }
-
-# os::_echo_stderr(message...)
-#
-# What os::print_stack_trace writes with while bash-logger isn't loaded.
-#
-# Globals:
-#   None.
-# Arguments:
-#   $@   The message; the operands are joined with spaces.
-# Outputs:
-#   The message to stderr.
-# Returns:
-#   The status of `echo`.
-os::_echo_stderr() {
-  echo "$*" 1>&2
-}
-
-# os::print_stack_trace([message])
-#
-# Writes <message>, if given, and then the current bash call stack to
-# stderr, deepest frame first, starting at this function's caller. Each
-# frame reads "at FUNCNAME (BASH_SOURCE:line)", where "line" is the line in
-# that frame where it called into the next-deeper frame.
-#
-# The lines go through bash-logger's log_error once it is loaded, and
-# straight to stderr before that. They are collected first and written in a
-# single write(2), so the report stays in one piece when other processes
-# write to the same stderr. Pass the error as <message> instead of printing
-# it separately, so it can't be separated from its trace.
-#
-# Ported from core::print_stack_trace (core/logger-utils.sh), which needs
-# files this one is sourced before.
-#
-# Globals:
-#   FUNCNAME, BASH_SOURCE, BASH_LINENO
-# Arguments:
-#   $@   Optional. The error message; the operands are joined with spaces.
-# Outputs:
-#   The message and the call stack to stderr, one frame per line.
-# Returns:
-#   Always 0.
-os::print_stack_trace() {
-  local logger="os::_echo_stderr"
-  if declare -F log_error > /dev/null; then
-    logger="log_error"
-  fi
-  readonly logger
-
-  # Only stderr is captured; fd 3 keeps stdout as it was, because
-  # bash-logger's `color = auto` tests whether stdout is a terminal.
-  local -i i
-  local report
-  {
-    report="$(
-      {
-        if (( $# > 0 )); then
-          "${logger}" "$*"
-        fi
-        "${logger}" "Stack trace (most recent call first):"
-        for (( i = 1; i < ${#FUNCNAME[@]}; i++ )); do
-          "${logger}" \
-            "  at ${FUNCNAME[${i}]} (${BASH_SOURCE[${i}]:-}:${BASH_LINENO[$((i - 1))]:-})"
-        done
-      } 2>&1 1>&3
-    )"
-  } 3>&1
-  readonly report
-
-  # Not printf/echo: bash's builtins flush at every newline, which would be
-  # one write per line again. `cat` copies the here-string in one write.
-  if [[ -n "${report}" ]]; then
-    cat >&2 <<<"${report}"
-  fi
-
-  return 0
-}
-
-# os::throw(message...)
-#
-# Reports a failure and returns non-zero. It writes
-# "<caller>() - Exception: <message>" and the call stack to stderr as one
-# block (os::print_stack_trace). Follow it with `|| return`, so that the
-# calling function passes the status on:
-#
-#   [[ -f "${file}" ]] || { os::throw "file not found: ${file}" || return; }
-#
-# The status is 1. Set ${r} for the call to return another one:
-#
-#   r=2 os::throw "Unable to load ${file}" || return
-#
-# Globals:
-#   r   Read only. The status to return. A value that isn't a whole number
-#       from 1 to 255 is ignored: ${r} may just as well be an unrelated
-#       variable of the calling script, and a failure must never return 0.
-# Arguments:
-#   $@   The message; the operands are joined with spaces.
-# Outputs:
-#   The message and a stack trace to stderr.
-# Returns:
-#   ${r} when it is a whole number from 1 to 255; 1 otherwise.
-os::throw() {
-  os::print_stack_trace "${FUNCNAME[1]:-main}() - Exception: $*"
-
-  if [[ "${r:-}" =~ ^[1-9][0-9]{0,2}$ ]] && (( r <= 255 )); then
-    return "${r}"
-  fi
-  return 1
-}
 
 # os::_import_is_recorded(path)
 #

@@ -7,6 +7,10 @@
 . /dev/null
 import core/contract-utils.sh
 
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
+
 # openssl::private_key_gen()
 #
 # Generates an ECC (prime256v1) private key with openssl.
@@ -90,7 +94,7 @@ openssl::self_signed_cert_gen() {
   readonly input
   if [[ -z "${input:-}" ]]; then
     core::with_xtrace_suppressed "restore" xtrace_state_saved
-    core::fail "Private key must be provided via stdin." || return
+    os::throw "Private key must be provided via stdin." || return
   fi
 
   # xtrace doesn't print redirections, so the here-string that feeds the key
@@ -133,12 +137,12 @@ openssl::self_signed_cert_gen() {
       h) openssl::usage_self_signed_cert_gen; return 0; ;;
       :)
         openssl::usage_self_signed_cert_gen
-        core::fail "${FUNCNAME[0]}(-${OPTARG}) operand is required." \
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) operand is required." \
           || return
         ;;
       ?)
         openssl::usage_self_signed_cert_gen
-        core::fail "${FUNCNAME[0]}(-${OPTARG}) option is unknown." || return
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) option is unknown." || return
         ;;
     esac
   done

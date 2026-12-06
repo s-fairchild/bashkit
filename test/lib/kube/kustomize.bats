@@ -72,7 +72,7 @@ teardown() {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import kube/kustomize
-core::logger_init
+os::logger_init
 kube::kustomize_build_apply "${TEST_DIR}/overlay" || echo "status=$?"
 CASE
   assert_success

@@ -38,9 +38,9 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   . "${BASH_SOURCE[0]%/*}/../lib/bashkit/os/bk-bootstrap.sh"
 fi
 
-# shellcheck source=../lib/bashkit/core/logger-utils.sh
+# shellcheck source=../lib/bashkit/os/logger.sh
 . /dev/null
-import core/logger-utils.sh
+import os/logger.sh
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   if core::bool_is_valid "${XTRACE:-}" \
@@ -48,6 +48,6 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     set -x
   fi
 
-  core::logger_init --name "$(basename "$0"):core::bw()"
+  os::logger_init --name "$(basename "$0"):core::bw()"
   core::bw "$@"
 fi

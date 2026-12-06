@@ -18,22 +18,22 @@ teardown() {
 }
 
 #################
-### core::fail ###
+### os::throw ###
 #################
 
 @test "fail: names its caller, prints the call stack, and returns 1" {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
-checked() { core::fail "input" "was bad" || return; }
+os::logger_init
+checked() { os::throw "input" "was bad" || return; }
 status=0
 checked || status=$?
 echo "status=${status}"
 CASE
   assert_success
   assert_output 'status=1'
-  assert_stderr_line '[ERROR] checked(): input was bad'
+  assert_stderr_line '[ERROR] checked() - Exception: input was bad'
   assert_stderr_line --partial 'Stack trace (most recent call first):'
   assert_stderr_line --regexp 'at checked \(.*/case\.sh:[0-9]+\)$'
 }
@@ -42,13 +42,13 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
-checked() { core::fail || return; }
+os::logger_init
+checked() { os::throw || return; }
 checked || echo "status=$?"
 CASE
   assert_success
   assert_output 'status=1'
-  assert_stderr_line '[ERROR] checked(): '
+  assert_stderr_line '[ERROR] checked() - Exception: '
 }
 
 ###############################
@@ -70,7 +70,7 @@ CASE
   bashkit_run core::require_operands 3 a
   assert_failure 1
   # shellcheck disable=SC2016  # $2 is literal text in the message
-  assert_stderr_line '[ERROR] core::require_operands(): $2 operand is required.'
+  assert_stderr_line '[ERROR] core::require_operands() - Exception: $2 operand is required.'
   # shellcheck disable=SC2016
   refute_stderr_line --partial '$3 operand'
 }
@@ -79,7 +79,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 needs_two() {
   core::require_operands 2 "$@" || return
   echo "ran"
@@ -101,7 +101,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 true | true | true
 core::require_pipestatus "${PIPESTATUS[@]}"
 echo "ok"
@@ -115,7 +115,7 @@ CASE
   bashkit_run core::require_pipestatus 0 3 4
   assert_failure 1
   assert_stderr_line \
-    '[ERROR] core::require_pipestatus(): pipeline stage PIPESTATUS[1] exited 3: PIPESTATUS=(0 3 4)'
+    '[ERROR] core::require_pipestatus() - Exception: pipeline stage PIPESTATUS[1] exited 3: PIPESTATUS=(0 3 4)'
 }
 
 @test "require_pipestatus: needs at least one status" {
@@ -145,7 +145,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 # One-letter names: see "a name with the type's letter in it" below.
 declare -a l=()
 declare -A m=()
@@ -170,7 +170,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 declare -A map=()
 core::require_nameref map a
 CASE
@@ -188,7 +188,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 declare -a list=()
 core::require_nameref list A
 CASE
@@ -204,7 +204,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 target=1
 declare -n ref=target
 core::is_nameref_valid ref && printf 'ref=yes '
@@ -252,7 +252,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 {
   set -x
   core::with_xtrace_suppressed save saved
@@ -274,7 +274,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 set +x
 core::with_xtrace_suppressed save saved
 core::with_xtrace_suppressed restore saved
@@ -292,7 +292,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 set +x
 core::with_xtrace_suppressed save state
 echo "state=${state}"
@@ -307,7 +307,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/contract-utils
-core::logger_init
+os::logger_init
 saved=0
 core::with_xtrace_suppressed toggle saved
 CASE

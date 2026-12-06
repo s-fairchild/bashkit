@@ -145,7 +145,7 @@ sha512_of() {
   case_run 'merged config' <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/sha512sum-utils
-core::logger_init
+os::logger_init
 core::sha512sum_gen_stdin | core::checksum_format_verification_hash_sha512
 CASE
   assert_success

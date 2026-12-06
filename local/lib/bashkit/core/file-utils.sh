@@ -6,6 +6,9 @@
 # shellcheck source=contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 # core::file_read_builtin([file])
 #
@@ -31,11 +34,11 @@ core::file_read_builtin() {
   elif [[ ! -t 0 ]]; then
     input="$(cat)"
   else
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
   log_sensitive "$(declare -p input)"
-  [[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
+  [[ -n "${input}" ]] || { os::throw "input cannot be empty string." || return; }
 
   # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
   local xtrace_state_saved
@@ -47,7 +50,7 @@ core::file_read_builtin() {
   log_sensitive "$(declare -p output)"
   if [[ -z "${output:-}" ]]; then
     core::with_xtrace_suppressed "restore" xtrace_state_saved
-    core::fail "failed to parse input file ${input} into output" || return
+    os::throw "failed to parse input file ${input} into output" || return
   fi
 
   printf "%s" "${output}"
@@ -77,11 +80,11 @@ core::file_read_preserve_newlines() {
   elif [[ ! -t 0 ]]; then
     input="$(cat)"
   else
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
   log_sensitive "$(declare -p input)"
-  [[ -n "${input}" ]] || { core::fail "input cannot be empty string" || return; }
+  [[ -n "${input}" ]] || { os::throw "input cannot be empty string" || return; }
 
   # shellcheck disable=SC2034 # set and read through core::with_xtrace_suppressed's nameref
   local xtrace_state_saved
@@ -93,7 +96,7 @@ core::file_read_preserve_newlines() {
   log_sensitive "$(declare -p output)"
   if [[ -z "${output:-}" ]]; then
     core::with_xtrace_suppressed "restore" xtrace_state_saved
-    core::fail "failed to parse input file ${input} into output" || return
+    os::throw "failed to parse input file ${input} into output" || return
   fi
 
   printf "%s" "${output}"
@@ -123,14 +126,14 @@ core::file_parse_extension() {
   elif [[ ! -t 0 ]]; then
     input="$(cat)"
   else
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
   # DEBUG-level logging should be fine as this *should* only be a file
   # extension, but log_sensitive is used here just in case sensitive data
   # ends up here by accident.
   log_sensitive "$(declare -p input)"
-  [[ -n "${input}" ]] || { core::fail "input cannot be empty string" || return; }
+  [[ -n "${input}" ]] || { os::throw "input cannot be empty string" || return; }
 
   local output
   output="$(basename "${input}")"
@@ -140,7 +143,7 @@ core::file_parse_extension() {
   log_sensitive "$(declare -p output)"
 
   [[ -n "${output}" ]] || {
-    core::fail "failed to parse output. output is empty string." \
+    os::throw "failed to parse output. output is empty string." \
       || return
   }
 

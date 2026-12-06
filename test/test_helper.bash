@@ -304,7 +304,7 @@ bashkit_run() {
   case_run "${input}" <<CASE
 . "\${TEST_BOOTSTRAP}"
 import ${imports}
-core::logger_init
+os::logger_init
 ${command}
 CASE
 }

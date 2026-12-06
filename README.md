@@ -21,7 +21,7 @@ bashkit with `import`. Every library imports its own dependencies by name,
 so `local/bin/*` wrappers and `local/lib/bashkit/**/*.sh` libraries work
 regardless of the caller's CWD. A wrapper run as a script sources the
 bootstrap itself. Sourcing a library never initializes the logger: the
-script calls `core::logger_init` (`core/logger-utils.sh`), which, if
+script calls `os::logger_init` (`core/logger-utils.sh`), which, if
 `init_logger` isn't already defined, sources the first `logging.sh` it finds:
 
 1. `vendor/bash-logger/` — bashkit's own submodule. Consumers need
@@ -38,7 +38,7 @@ bashkit, bashkit uses that setup as-is and ignores everything in
 
 ## Logging configuration
 
-`core::logger_init` passes `init_logger --config <file>` when the
+`os::logger_init` passes `init_logger --config <file>` when the
 environment selects a config file:
 
 1. `BASHKIT_LOG_CONFIG=/path/to/file.conf`: that exact file.
@@ -82,9 +82,9 @@ These map onto `init_logger` options and override the config file:
 
 A boolean is `true`/`false`, `yes`/`no`, or `on`/`off` in any case, or `1`/`0`
 (see `core::bool_is_valid`). Unset or empty means false. Any other value is an
-error, and `core::logger_init` fails before loading the logger.
+error, and `os::logger_init` fails before loading the logger.
 `BASHKIT_LEVEL` wins over the DEBUG level `BASHKIT_VERBOSE` sets, and an
-option passed to `core::logger_init` itself wins over all of them.
+option passed to `os::logger_init` itself wins over all of them.
 
 ### Setting `BASHKIT_ENV`
 
@@ -120,7 +120,7 @@ An outer setting always wins: `BASHKIT_ENV=dev ./script` overrides CI or
 Set `BASHKIT_LOG_DIR` to also write log lines to `${BASHKIT_ENV}.log` in that
 directory (`bashkit.log` when `BASHKIT_ENV` isn't set). Or set
 `BASHKIT_LOG_FILE` to name the file yourself; it wins when both are set.
-`core::logger_init` passes the file to `init_logger --log`, which overrides
+`os::logger_init` passes the file to `init_logger --log`, which overrides
 any `log_file` in the config and creates the file's directory if needed. With
 neither set, logs only go to stderr (and the journal, if the config enables
 it).
@@ -145,10 +145,10 @@ names set for some other purpose, from changing what bashkit does.
 
 | Variable | Read by | Effect |
 | --- | --- | --- |
-| `BASHKIT_ENV` | `core::logger_init` | Picks the config file and the log file name ([Setting `BASHKIT_ENV`](#setting-bashkit_env)) |
-| `BASHKIT_LOG_CONFIG`, `BASHKIT_LOG_CONFIG_DIR` | `core::logger_init` | Picks the config file ([Logging configuration](#logging-configuration)) |
-| `BASHKIT_LOG_FILE`, `BASHKIT_LOG_DIR` | `core::logger_init` | Also logs to a file ([Logging to a file](#logging-to-a-file)) |
-| `BASHKIT_VERBOSE`, `BASHKIT_QUIET`, `BASHKIT_LEVEL` | `core::logger_init` | Log level ([Verbosity and level](#verbosity-and-level)) |
+| `BASHKIT_ENV` | `os::logger_init` | Picks the config file and the log file name ([Setting `BASHKIT_ENV`](#setting-bashkit_env)) |
+| `BASHKIT_LOG_CONFIG`, `BASHKIT_LOG_CONFIG_DIR` | `os::logger_init` | Picks the config file ([Logging configuration](#logging-configuration)) |
+| `BASHKIT_LOG_FILE`, `BASHKIT_LOG_DIR` | `os::logger_init` | Also logs to a file ([Logging to a file](#logging-to-a-file)) |
+| `BASHKIT_VERBOSE`, `BASHKIT_QUIET`, `BASHKIT_LEVEL` | `os::logger_init` | Log level ([Verbosity and level](#verbosity-and-level)) |
 | `BASHKIT_PODMAN_LOG_LEVEL` | `ignition::butane`, `ignition::validate`, `ignition::serve`, and the `coreos-installer`, `envsubst` and `yq` wrappers | Passed to `podman run --log-level`. Unset, podman uses its default, `warn`; `ignition::serve` always passes `warn` itself |
 
 `BASHKIT_PODMAN_LOG_LEVEL` used to be `PODMAN_LOG_LEVEL`. bashkit no longer

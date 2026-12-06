@@ -5,6 +5,9 @@
 # shellcheck source=../core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 # TODO set these as dropin options in forge makefile
 # readonly __NGINX_DROPIN_CONFIGS_SRC="hack/etc/nginx"
@@ -73,7 +76,7 @@ ignition::serve() {
     case "${opt}" in
       i)
         if ! core::is_option_arg_dup "${opt}" "${ignition}"; then
-          core::fail ignition::usage_serve || return
+          os::throw ignition::usage_serve || return
         fi
         ignition="${OPTARG}"
         ;;
@@ -82,24 +85,24 @@ ignition::serve() {
       e) env_prefixes+=("${OPTARG}"); ;;
       c)
         if ! core::is_option_arg_dup "${opt}" "${ssl_cert}"; then
-          core::fail ignition::usage_serve || return
+          os::throw ignition::usage_serve || return
         fi
         ssl_cert="${OPTARG}"
         ;;
       k)
         if ! core::is_option_arg_dup "${opt}" "${ssl_key}"; then
-          core::fail ignition::usage_serve || return
+          os::throw ignition::usage_serve || return
         fi
         ssl_key="${OPTARG}"
         ;;
       h) ignition::usage_serve; return 0; ;;
       :)
         ignition::usage_serve
-        core::fail "${FUNCNAME[0]}(-${OPTARG}) operand is required." || return
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) operand is required." || return
         ;;
       ?)
         ignition::usage_serve
-        core::fail "${FUNCNAME[0]}(-${OPTARG}) option is unknown." || return
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) option is unknown." || return
         ;;
     esac
   done
@@ -109,12 +112,12 @@ ignition::serve() {
 
   if [[ -z "${ssl_cert}" ]]; then
     ignition::usage_serve
-    core::fail "${FUNCNAME[0]}(-c ssl_cert) operand is required." || return
+    os::throw "${FUNCNAME[0]}(-c ssl_cert) operand is required." || return
   fi
 
   if [[ -z "${ssl_key}" ]]; then
     ignition::usage_serve
-    core::fail "${FUNCNAME[0]}(-k ssl_key) operand is required." || return
+    os::throw "${FUNCNAME[0]}(-k ssl_key) operand is required." || return
   fi
 
   if (( ! ${#secrets[@]} )); then
@@ -154,7 +157,7 @@ ignition::serve() {
       podman_run_options+=("--volume=./${item}:${nginx_dropin_target}/$(basename "${item}"):ro")
     else
       ignition::usage_serve
-      core::fail "dropin file not found: ${item}" || return
+      os::throw "dropin file not found: ${item}" || return
     fi
   done
 
@@ -163,7 +166,7 @@ ignition::serve() {
       podman_run_options+=("--secret=${item},target=${nginx_serve_root}/secrets/${item}")
     else
       ignition::usage_serve
-      core::fail "podman secret not found: ${item}" || return
+      os::throw "podman secret not found: ${item}" || return
     fi
   done
 
@@ -182,6 +185,6 @@ ignition::serve() {
     "${image}" \
     "$@"; then
 
-    core::fail "podman run command failed." || return
+    os::throw "podman run command failed." || return
   fi
 }

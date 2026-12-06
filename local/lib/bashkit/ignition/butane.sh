@@ -5,6 +5,9 @@
 # shellcheck source=../core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 [[ -v __BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR ]] \
   || readonly __BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR="/data"
@@ -65,11 +68,11 @@ ignition::butane() {
       h) ignition::usage_butane; return 0; ;;
       :)
         ignition::usage_butane
-        core::fail "$(basename "${0}") -${OPTARG} operand is required." || return
+        os::throw "$(basename "${0}") -${OPTARG} operand is required." || return
         ;;
       ?)
         ignition::usage_butane
-        core::fail "$(basename "${0}") -${OPTARG} option is unknown." || return
+        os::throw "$(basename "${0}") -${OPTARG} option is unknown." || return
         ;;
     esac
   done

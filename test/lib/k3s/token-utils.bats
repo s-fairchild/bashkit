@@ -100,7 +100,7 @@ token_case() {
   case_run <<CASE
 . "\${TEST_BOOTSTRAP}"
 import k3s/token-utils
-core::logger_init
+os::logger_init
 ${no_suppression}
 ${body}
 CASE

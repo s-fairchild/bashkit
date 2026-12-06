@@ -5,6 +5,9 @@
 # shellcheck source=contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 # core::sha512sum(...)
 #
@@ -32,7 +35,7 @@ core::sha512sum() {
 core::sha512sum_gen_stdin() {
   log_debug "Starting ${FUNCNAME[0]}()"
 
-  [[ ! -t 0 ]] || { core::fail "stdin cannot be null." || return; }
+  [[ ! -t 0 ]] || { os::throw "stdin cannot be null." || return; }
 
   # PIPESTATUS is checked by core::require_pipestatus below.
   # shellcheck disable=SC2312
@@ -51,7 +54,7 @@ core::sha512sum_gen_stdin() {
 core::sha512sum_check_stdin() {
   log_debug "Starting ${FUNCNAME[0]}()"
 
-  [[ ! -t 0 ]] || { core::fail "stdin cannot be null." || return; }
+  [[ ! -t 0 ]] || { os::throw "stdin cannot be null." || return; }
 
   local -ar sha512sum_check_options=(
     "--check"
@@ -89,7 +92,7 @@ core::sha512sum_gen() {
     input="$(cat)"
   else
     core::with_xtrace_suppressed "restore" xtrace_state_saved
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
 
@@ -119,11 +122,11 @@ core::sha512sum_check() {
   elif [[ ! -t 0 ]]; then
     input="$(cat)"
   else
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
 
-  [[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
+  [[ -n "${input}" ]] || { os::throw "input cannot be empty string." || return; }
 
   core::sha512sum_check_stdin <<< "${input}"
 }
@@ -148,16 +151,16 @@ core::checksum_parse_hash() {
   elif [[ ! -t 0 ]]; then
     input="$(cat)"
   else
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
 
-  [[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
+  [[ -n "${input}" ]] || { os::throw "input cannot be empty string." || return; }
 
   local output
   output="$(cut -d ' ' -f 1 <<< "${input}")"
   readonly output
-  [[ -n "${output}" ]] || { core::fail "failed to parse checksum value." || return; }
+  [[ -n "${output}" ]] || { os::throw "failed to parse checksum value." || return; }
 
   printf "%s" "${output}"
 }
@@ -183,11 +186,11 @@ core::checksum_format_verification_hash_sha512() {
   elif [[ ! -t 0 ]]; then
     input="$(cat)"
   else
-    core::fail "input cannot be null." || return
+    os::throw "input cannot be null." || return
   fi
   readonly input
 
-  [[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
+  [[ -n "${input}" ]] || { os::throw "input cannot be empty string." || return; }
 
   local hash
   hash="$(core::checksum_parse_hash "${input}")" || return

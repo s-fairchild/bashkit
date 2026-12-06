@@ -27,7 +27,7 @@ teardown() {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/serve
-core::logger_init
+os::logger_init
 printf 'server {}\n' > ignition.conf
 ignition::serve -c ssl-cert-prod -k ssl-key-prod -i ignition-prod \
   -s prod-secrets.json -d ignition.conf -e NGINX_ -e 'APP_*' -- -g 'daemon off;'

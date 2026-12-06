@@ -171,7 +171,7 @@ teardown() {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 files=("${TEST_DIR}/a.key")
 podman::secret_create_from_file -l env=prod files
 CASE
@@ -192,7 +192,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 files=("${TEST_DIR}/a.key")
 podman::secret_create_from_file files
 CASE
@@ -214,7 +214,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 files=("${TEST_DIR}/a.key" "${TEST_DIR}/b.key")
 podman::secret_create_from_file files
 CASE
@@ -230,7 +230,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 files=("${TEST_DIR}/a.key")
 podman::secret_create_from_file files
 CASE
@@ -288,7 +288,7 @@ echo '[{\"ID\":\"id1\",\"SecretData\":\"hunter2\"},{\"ID\":\"id2\",\"SecretData\
   case_run 'missing' <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 podman::secret_gen_file_secretsdata || echo "status=$?"
 CASE
   assert_success
@@ -333,7 +333,7 @@ JSON
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 found=()
 podman::secret_filter_by_label environment prod found
 printf '%s\n' "${found[@]}"
@@ -353,12 +353,12 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 found=()
 podman::secret_filter_by_label environment staging found
 CASE
   assert_failure 1
-  assert_stderr_line --partial 'no podman secret found with filter:.Spec.Labels["environment"] == "staging"'
+  assert_stderr_line --partial 'no podman secret found with filter: .Spec.Labels["environment"] == "staging"'
 
   unstub podman
 }
@@ -369,7 +369,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-secret
-core::logger_init
+os::logger_init
 found=()
 podman::secret_filter_by_label environment prod found
 CASE

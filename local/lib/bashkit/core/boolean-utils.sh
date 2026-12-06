@@ -5,7 +5,7 @@
 # core::bool_is_true. Both accept true/false, yes/no, and on/off in any case,
 # and the integers 1/0.
 #
-# core::logger_init calls core::bool_is_true before bash-logger is loaded, so
+# os::logger_init calls core::bool_is_true before bash-logger is loaded, so
 # nothing here may need the logging API. The only dependency is
 # logger-utils.sh (core::logger_resolve, core::print_stack_trace), which
 # imports this file in turn. `import` loads each file once, which ends the
@@ -16,9 +16,9 @@
 # another directory, and follows it 100 levels deep until it runs out of
 # memory. logger-utils.sh is linted on its own.
 #
-# shellcheck source=/dev/null
+# shellcheck source=../os/logger.sh
 . /dev/null
-import core/logger-utils.sh
+import os/logger.sh
 
 [[ -v __BASHKIT_CORE_BOOLEAN_TRUE ]] \
   || readonly __BASHKIT_CORE_BOOLEAN_TRUE="true"
@@ -109,19 +109,17 @@ core::bool_is_valid() {
 # Returns:
 #   0 if <value> is true; 1 if it is false; 5 if it isn't a boolean.
 core::bool_is_true() {
-  core::_log_entry_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
   local -r bool="${1:-}"
 
   if ! core::bool_is_valid "${bool}"; then
-    local _log_entry_error
-    _log_entry_error="$(core::logger_resolve error)"
-    readonly _log_entry_error
+    local _logger_entry
+    _logger_entry="$(os::_logger_entry_resolve error)"
+    readonly _logger_entry
 
     # log_error prints only its first operand, so build a single string.
     local msg
     printf -v msg \
-      "%s(): '%s' is not a boolean. Expected %s/%s, %s/%s, %s/%s, or %d/%d." \
-      "${FUNCNAME[0]}" \
+      "'%s' is not a boolean. Expected %s/%s, %s/%s, %s/%s, or %d/%d." \
       "${bool}" \
       "${__BASHKIT_CORE_BOOLEAN_TRUE}" \
       "${__BASHKIT_CORE_BOOLEAN_FALSE}" \
@@ -133,9 +131,8 @@ core::bool_is_true() {
       "${__BASHKIT_CORE_BOOLEAN_FALSE_INT}"
     readonly msg
 
-    "${_log_entry_error}" "${msg}"
-    core::print_stack_trace
-    return "${__BASHKIT_CORE_BOOLEAN_INVALID_STATUS}"
+    r="${__BASHKIT_CORE_BOOLEAN_INVALID_STATUS}" \
+      os::throw "${msg}" || return
   fi
 
   [[ "${bool,,}" =~ ${__BASHKIT_CORE_BOOLEAN_TRUE_REGEX} ]]

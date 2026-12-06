@@ -101,7 +101,7 @@ WRAPPERS
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import virsh/virsh-pool
-core::logger_init
+os::logger_init
 virsh::pool_build images || echo "status=$?"
 CASE
   assert_success

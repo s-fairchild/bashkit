@@ -147,7 +147,7 @@ WRAPPERS
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import virsh/virsh-network
-core::logger_init
+os::logger_init
 for check in active persistent autostart; do
   if "virsh::net_is_${check}" default; then
     printf '%s=yes ' "${check}"
@@ -175,7 +175,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import virsh/virsh-network
-core::logger_init
+os::logger_init
 virsh::net_is_active default || echo "status=$?"
 CASE
   assert_success

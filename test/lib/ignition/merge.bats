@@ -42,7 +42,7 @@ export ENTRY_JSON='{"ignition":{"version":"3.4.0"},"storage":{"files":[]}}'
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 printf '%s' "${PWD}" > "${TEST_DIR}/cwd"
 secrets=(key-a key-b)
@@ -69,7 +69,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 ignition::gen deploy/root.bu
 CASE
@@ -86,7 +86,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 ignition::gen deploy/root.bu
 CASE
@@ -152,7 +152,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 ignition::merge_compile_entry deploy/sub.bu json hash
 printf '%s\n' "${json}" "${hash}"
@@ -170,7 +170,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 ignition::merge_compile_entry deploy/sub.bu json hash || echo "status=$?"
 CASE
@@ -197,7 +197,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 : > deploy/main.bu
 ignition::gen_config_merge_inlines deploy/main.bu result
@@ -223,7 +223,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 ignition::gen_config_merge_inlines deploy/main.bu result
 CASE
   assert_failure 1
@@ -237,7 +237,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 : > deploy/main.bu
 ignition::gen_config_merge_inlines deploy/main.bu result
@@ -257,7 +257,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import ignition/merge
-core::logger_init
+os::logger_init
 mkdir deploy
 : > deploy/main.bu
 ignition::gen_config_merge_inlines deploy/main.bu result

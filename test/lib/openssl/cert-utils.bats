@@ -119,7 +119,7 @@ teardown() {
   case_run <<CASE
 . "\${TEST_BOOTSTRAP}"
 import core/contract-utils openssl/cert-utils
-core::logger_init
+os::logger_init
 openssl::self_signed_cert_gen -n first.lan < '${TEST_DIR}/key.pem' > /dev/null
 openssl::self_signed_cert_gen -n second.lan < '${TEST_DIR}/key.pem' \
   | openssl x509 -noout -subject

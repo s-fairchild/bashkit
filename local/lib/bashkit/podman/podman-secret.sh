@@ -7,6 +7,9 @@
 # shellcheck source=../core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 # TODO move these variables into forge, they are unused in this repo.
 [[ -v __BASHKIT_LIB_PODMAN_SECRETS_METADATA_FILENAME ]] \
@@ -34,7 +37,7 @@ podman::secret_exists() {
   local -r s="${1:-}"
 
   if [[ -z "${s}" ]]; then
-    core::fail "${FUNCNAME[0]}(s=\${1}) s=\$1 cannot be empty." || return
+    os::throw "${FUNCNAME[0]}(s=\${1}) s=\$1 cannot be empty." || return
   fi
 
   podman secret exists "${s}"
@@ -90,11 +93,11 @@ podman::secret_create_replace_from_stdin() {
       l) extra_labels+=("${OPTARG}"); ;;
       :)
         podman::usage_secret_create_replace_from_stdin
-        core::fail "-${OPTARG} requires an operand." || return
+        os::throw "-${OPTARG} requires an operand." || return
         ;;
       ?)
         podman::usage_secret_create_replace_from_stdin
-        core::fail "-${OPTARG} unknown option." || return
+        os::throw "-${OPTARG} unknown option." || return
         ;;
     esac
   done
@@ -138,7 +141,7 @@ podman::secret_create_replace_from_stdin() {
   input="$(cat)"
   readonly input
   if [[ -z "${input}" ]]; then
-    core::fail "${FUNCNAME[0]}() stdin cannot be empty. failed to create ${secret_name}" \
+   os::throw "${FUNCNAME[0]}() stdin cannot be empty. failed to create ${secret_name}" \
       || return
   fi
 
@@ -148,7 +151,7 @@ podman::secret_create_replace_from_stdin() {
     "${secret_name}" \
     -; then
 
-    core::fail "${FUNCNAME[0]}() failed to create podman secret: ${secret_name}" \
+    os::throw "${FUNCNAME[0]}() failed to create podman secret: ${secret_name}" \
       || return
   fi
 }
@@ -174,8 +177,7 @@ podman::secret_showsecret() {
   local -r s="${1:-}"
 
   [[ -n "${s}" ]] || {
-    log_error "${FUNCNAME[0]}(s="") s=\${1} cannot be empty string."
-    core::fail || return
+    os::throw "${FUNCNAME[0]}(s="") s=\${1} cannot be empty string." || return
   }
 
   podman secret \
@@ -338,7 +340,7 @@ podman::secret_gen_file_secretsdata() {
   fi
 
   [[ -n "${input}" ]] || {
-    core::fail "${FUNCNAME[0]}() stdin cannot be empty." || return
+    os::throw "${FUNCNAME[0]}() stdin cannot be empty." || return
   }
 
   local -a secrets
@@ -385,7 +387,7 @@ podman::secret_filter_by_label() {
   log_debug "$(declare -p secret_ids)"
 
   (( "${#secret_ids[@]}" )) || {
-    core::fail "No podman secret IDs could be found." || return
+    os::throw "No podman secret IDs could be found." || return
   }
 
   # These are json variables not intended to be expanded by bash.
@@ -403,15 +405,15 @@ podman::secret_filter_by_label() {
           --arg value "${value}" \
           "${jmes_query}"
   )) || {
-    local msg="failed to parse podman secret data with filter:"
-    msg+=".Spec.Labels[\"${label}\"] == \"${value}\""
-    core::fail "${msg}" || return
+    os::throw \
+      "failed to parse podman secret data with filter: .Spec.Labels[\"${label}\"] == \"${value}\"" \
+      || return
   }
   core::require_pipestatus "${PIPESTATUS[@]}" || return
 
   if [[ -z "${names_out[*]}" ]]; then
-    local msg="no podman secret found with filter:"
-    msg+=".Spec.Labels[\"${label}\"] == \"${value}\""
-    core::fail "${msg}" || return
+    os::throw \
+      "no podman secret found with filter: .Spec.Labels[\"${label}\"] == \"${value}\"" \
+      || return
   fi
 }

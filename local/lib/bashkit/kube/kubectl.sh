@@ -9,6 +9,10 @@
 . /dev/null
 import core/contract-utils.sh
 
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
+
 # kube::kubectl(args...)
 #
 # Runs the kubectl binary found on PATH, skipping any shell function named
@@ -72,24 +76,24 @@ kube::kubectl_wait() {
     case "${opt}" in
       r)
         if ! core::is_option_arg_dup "${opt}" "${resource}"; then
-          core::fail || return
+          os::throw || return
         fi
         resource="${OPTARG}"
         ;;
       n)
         if ! core::is_option_arg_dup "${opt}" "${namespace}"; then
-          core::fail || return
+          os::throw || return
         fi
         namespace="${OPTARG}"
         ;;
       t) timeout="${OPTARG}"; ;;
       c) condition="${OPTARG}"; ;;
       :)
-        core::fail "$(basename "${0}") -${OPTARG} operand must be provided." \
+        os::throw "$(basename "${0}") -${OPTARG} operand must be provided." \
           || return
         ;;
       ?)
-        core::fail "$(basename "${0}") -${OPTARG} option is unknown." \
+        os::throw "$(basename "${0}") -${OPTARG} option is unknown." \
           || return
         ;;
     esac
@@ -99,7 +103,7 @@ kube::kubectl_wait() {
   log_debug "$(declare -p resource namespace timeout condition)"
 
   if [[ -z "${resource}" ]]; then
-    core::fail "${FUNCNAME[0]}(-r resource) operand is required." \
+    os::throw "${FUNCNAME[0]}(-r resource) operand is required." \
       || return
   fi
   if [[ -n "${namespace}" ]]; then
@@ -158,11 +162,13 @@ kube::kubectl_file_op() {
   log_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
   core::require_operands 1 "$@" || return
   local -r operation="${1}"
-  shift; log_debug "$(declare -p operation)"
+  shift
+
+  log_debug "$(declare -p operation)"
 
   case "${operation}" in
     apply|create|delete) ;;
-    *) core::fail "unsupported operation: ${operation}"; return ;;
+    *) os::throw "unsupported operation: ${operation}"; return ;;
   esac
 
   local file="-"
@@ -171,7 +177,7 @@ kube::kubectl_file_op() {
     shift
 
     [[ -n "${file}" ]] || {
-      core::fail "file operand is empty" || return
+      os::throw "file operand is empty" || return
     }
   fi
   readonly file

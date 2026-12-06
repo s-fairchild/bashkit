@@ -189,18 +189,18 @@ record.
     [SC1090](https://www.shellcheck.net/wiki/SC1090).
 - The logging library (`bash-logger`) lives outside this repo.
   - Sourcing a library never loads or initializes it (§2.1). The entry
-    point calls `core::logger_init` once, after its imports.
+    point calls `os::logger_init` once, after its imports.
     `core/contract-utils.sh` imports `core/logger-utils.sh`, which defines
     it:
 
     ```bash
     . "<bashkit>/local/lib/bashkit/os/bk-bootstrap.sh"
     import core/contract-utils
-    core::logger_init --name "$(basename "$0")"
+    os::logger_init --name "$(basename "$0")"
     ```
 
-  - Never source `logging.sh` by path. `core::logger_init` finds it.
-  - `core::logger_init` does nothing if `init_logger` is already defined.
+  - Never source `logging.sh` by path. `os::logger_init` finds it.
+  - `os::logger_init` does nothing if `init_logger` is already defined.
     Otherwise it sources the first `logging.sh` it finds in
     `vendor/bash-logger/`, a `bash-logger/` beside bashkit,
     `~/.local/lib/bash-logger/`, `/usr/local/lib/bash-logger/`, then
@@ -592,9 +592,9 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   . "${BASH_SOURCE[0]%/*}/../lib/bashkit/os/bk-bootstrap.sh"
 fi
 
-# shellcheck source=../lib/bashkit/core/logger-utils.sh
+# shellcheck source=../lib/bashkit/os/logger.sh
 . /dev/null
-import core/logger-utils.sh
+import os/logger.sh
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   if core::bool_is_valid "${XTRACE:-}" \
@@ -602,7 +602,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     set -x
   fi
 
-  core::logger_init --name "$(basename "${0}"):core::yq()"
+  os::logger_init --name "$(basename "${0}"):core::yq()"
   core::yq "$@"
 fi
 ```
@@ -612,16 +612,16 @@ bootstrap before its imports (§2.2). Sourced, it relies on the caller to
 have done that.
 
 Sourcing a wrapper must never have side effects beyond defining functions
-and constants (§2.1). That's why the xtrace check and `core::logger_init` go
+and constants (§2.1). That's why the xtrace check and `os::logger_init` go
 inside the second guard:
 
-- The first `core::logger_init` call configures the logger and every later
+- The first `os::logger_init` call configures the logger and every later
   call does nothing, so a wrapper that initialized it at source time would
   name the logger after itself and override the calling script's settings.
 - A sourced wrapper doesn't turn on xtrace for the whole calling script.
 
 An entry script that sources wrappers loads the bootstrap and calls
-`core::logger_init` itself before sourcing them.
+`os::logger_init` itself before sourcing them.
 
 ---
 

@@ -16,6 +16,9 @@
 # shellcheck source=../core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
+# shellcheck source=../os/logger.sh
+. /dev/null
+import os/logger.sh
 
 # k3s::_token_verify(token)
 #
@@ -45,11 +48,11 @@ k3s::_token_verify() {
   local -r token="${1:-}"
 
   if [[ -z "${token}" ]]; then
-    core::fail "token cannot be empty." || return
+    os::throw "token cannot be empty." || return
   fi
 
   if [[ ! "${token}" =~ ^[0-9a-f]{64}$ ]]; then
-    core::fail "token is not 64 lowercase hex characters (it has ${#token} characters)." \
+    os::throw "token is not 64 lowercase hex characters (it has ${#token} characters)." \
       || return
   fi
 }
@@ -138,7 +141,7 @@ k3s::token_gen_openssl() {
   trap 'trap - RETURN; core::with_xtrace_suppressed "restore" __k3s_xtrace_state' RETURN
 
   if ! __k3s_token="$(openssl rand -hex 32)"; then
-    core::fail "openssl rand failed." || return
+    os::throw "openssl rand failed." || return
   fi
 
   k3s::_token_verify "${__k3s_token}"
@@ -283,5 +286,5 @@ k3s::token_gen() {
     log_warn "command sha256sum not found. All fallback options exhausted."
   fi
 
-  core::fail "no generator produced a token." || return
+  os::throw "no generator produced a token." || return
 }

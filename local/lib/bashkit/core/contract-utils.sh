@@ -7,32 +7,9 @@
 # core::print_stack_trace lives in logger-utils.sh, which this file sources,
 # so it works before the logger is loaded.
 
-# shellcheck source=logger-utils.sh
+# shellcheck source=../os/logger.sh
 . /dev/null
-import core/logger-utils.sh
-
-# core::fail([message...])
-#
-# Reports a failed check and returns 1, so the caller can write
-# `core::fail "<msg>" || return`. Passes "<caller>(): <message>" to
-# core::print_stack_trace, which writes it and the call stack as one block
-# at ERROR level. With no <message>, the first line is just "<caller>(): ".
-#
-# Globals:
-#   FUNCNAME
-# Arguments:
-#   $@   Optional. The error message; the operands are joined with spaces.
-#        Don't repeat the caller's name in it.
-# Outputs:
-#   The message and the stack trace, at ERROR level.
-# Returns:
-#   Always 1.
-core::fail() {
-  # TODO remove this and replace with os::throw
-  # One call, so the error and its trace are written as a single block.
-  core::print_stack_trace "${FUNCNAME[1]}(): $*"
-  return 1
-}
+import os/logger.sh
 
 # core::require_operands(count "$@")
 #
@@ -68,7 +45,7 @@ core::require_operands() {
   local -ri count="$1"; shift
   local -i i
   for (( i = 1; i <= count; i++ )); do
-    [[ -v "${i}" ]] || { core::fail "\$${i} operand is required." || return; }
+    [[ -v "${i}" ]] || { os::throw "\$${i} operand is required." || return; }
   done
 }
 
@@ -106,7 +83,7 @@ core::require_pipestatus() {
   local status
   for status in "$@"; do
     if (( status != 0 )); then
-      core::fail "pipeline stage PIPESTATUS[${i}] exited ${status}: PIPESTATUS=($*)" \
+      os::throw "pipeline stage PIPESTATUS[${i}] exited ${status}: PIPESTATUS=($*)" \
         || return
     fi
     (( ++i ))
@@ -139,16 +116,16 @@ core::require_nameref() {
   local -r __crn_want="${2:-}"
 
   core::is_valid_var_name "${__crn_name}" || {
-    core::fail "'${__crn_name}' is not a valid variable name." || return
+    os::throw "'${__crn_name}' is not a valid variable name." || return
   } 
   [[ -z "${__crn_want}" ]] && return 0
 
   local __crn_decl
   __crn_decl="$(declare -p "${__crn_name}" 2>/dev/null)" || {
-    core::fail "'${__crn_name}' is not declared." || return
+    os::throw "'${__crn_name}' is not declared." || return
   }
   [[ "${__crn_decl}" == "declare -"*"${__crn_want}"* ]] || {
-    core::fail "'${__crn_name}' is not of type -${__crn_want}." || return
+    os::throw "'${__crn_name}' is not of type -${__crn_want}." || return
   }
 }
 
@@ -171,7 +148,7 @@ core::is_nameref_valid() {
   local -r __crn_name="${1:-}"
 
   [[ -R "${__crn_name}" ]] || {
-    core::fail "'${__crn_name}' is not a valid nameref." || return
+    os::throw "'${__crn_name}' is not a valid nameref." || return
   }
 }
 
@@ -202,7 +179,7 @@ core::is_option_arg_dup() {
   local -r opt_arg="${2}"
 
   if [[ -n "${opt_arg}" ]]; then
-    core::fail "-${opt} ${opt_arg} option can only be specified once." || return
+    os::throw "-${opt} ${opt_arg} option can only be specified once." || return
   fi
 }
 
@@ -253,7 +230,7 @@ core::with_xtrace_suppressed() {
       fi
       ;;
     *)
-      core::fail "${FUNCNAME[0]}(-${OPTARG}) option is unknown. mode: ${mode}" || return
+      os::throw "${FUNCNAME[0]}(-${OPTARG}) option is unknown. mode: ${mode}" || return
       ;;
   esac
 }

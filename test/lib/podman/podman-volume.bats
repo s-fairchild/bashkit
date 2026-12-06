@@ -100,7 +100,7 @@ teardown() {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import podman/podman-volume
-core::logger_init
+os::logger_init
 podman::volume_export_untar_stdout data etc/app.conf || echo "status=$?"
 CASE
   assert_success

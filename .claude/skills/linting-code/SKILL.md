@@ -88,7 +88,7 @@ pitfalls are clean. After ShellCheck passes, run the file's suite
 For a quick check outside bats, source `os/bk-bootstrap.sh` and import the file once
 `vendor/bash-logger` is initialized (see `CLAUDE.md`), or write a throwaway script that
 defines stub versions of the logging API first (`init_logger`, `log_debug`/`log_info`/`log_warn`/
-`log_error`/`log_fatal`/`log_sensitive`) — defining `init_logger` makes `core::logger_init` skip
+`log_error`/`log_fatal`/`log_sensitive`) — defining `init_logger` makes `os::logger_init` skip
 loading bash-logger — then sources the bootstrap, imports the file, and calls the functions
 directly. Don't source a library without the bootstrap: its `import` lines would run
 ImageMagick's `import(1)`.

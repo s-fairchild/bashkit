@@ -77,11 +77,11 @@ CASE
   bashkit_run core::bool_is_true maybe
   assert_failure 5
   assert_stderr_line \
-    "[ERROR] core::bool_is_true(): 'maybe' is not a boolean. Expected true/false, yes/no, on/off, or 1/0."
+    "[ERROR] core::bool_is_true() - Exception: 'maybe' is not a boolean. Expected true/false, yes/no, on/off, or 1/0."
   assert_stderr_line --partial 'Stack trace (most recent call first):'
 }
 
-# core::logger_init uses it before bash-logger is loaded.
+# os::logger_init uses it before bash-logger is loaded.
 @test "bool_is_true: reports an invalid value before the logger is loaded" {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"

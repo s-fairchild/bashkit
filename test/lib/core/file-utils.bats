@@ -60,7 +60,7 @@ CASE
 @test "file_read_builtin: nothing on stdin and no operand is an error" {
   bashkit_run core::file_read_builtin
   assert_failure 1
-  assert_stderr_line --partial 'core::file_read_builtin(): input cannot be empty string.'
+  assert_stderr_line --partial '[ERROR] core::file_read_builtin() - Exception: input cannot be empty string.'
 }
 
 @test "file_read_builtin: an empty file is an error" {
@@ -84,7 +84,7 @@ CASE
   case_run <<CASE
 . "\${TEST_BOOTSTRAP}"
 import core/file-utils
-core::logger_init
+os::logger_init
 content="\$(core::file_read_preserve_newlines '${TEST_DIR}/text.txt'; printf .)"
 printf '%q\n' "\${content%.}"
 CASE
@@ -118,7 +118,7 @@ CASE
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/file-utils
-core::logger_init
+os::logger_init
 for path in config.bu dir.d/archive.tar.gz /etc/.bashrc 'with space.yaml'; do
   printf '%s ' "$(core::file_parse_extension "${path}")"
 done

@@ -94,15 +94,12 @@ core::envsubst() {
       h) core::usage_envsubst; return 0;;
       :)
         core::usage_envsubst
-        _log_entry_error "${FUNCNAME[0]}(-${OPTARG}) operand is required."
-        core::print_stack_trace
-        return 1
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) operand is required."
         ;;
       ?)
         core::usage_envsubst
-        _log_entry_error "${FUNCNAME[0]}(-${OPTARG}) option is unknown."
-        core::print_stack_trace
-        return 1
+        _log_entry_error
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) option is unknown."
         ;;
     esac
   done
@@ -137,9 +134,7 @@ core::envsubst() {
     identifier="$(cut -d '=' -f 1 <<< "${e}")"
 
     if ! core::is_valid_var_name "${identifier}"; then
-      _log_entry_error "Variable name identifier is invalid: ${identifier}"
-      core::print_stack_trace
-      return 1
+      os::throw "Variable name identifier is invalid: ${identifier}"
     fi
 
     value="$(cut -d '=' -f 2 <<< "${e}")"
@@ -171,9 +166,9 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   . "${BASH_SOURCE[0]%/*}/../lib/bashkit/os/bk-bootstrap.sh"
 fi
 
-# shellcheck source=../lib/bashkit/core/logger-utils.sh
+# shellcheck source=../lib/bashkit/os/logger.sh
 . /dev/null
-import core/logger-utils.sh
+import os/logger.sh
 # shellcheck source=../lib/bashkit/core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
@@ -184,6 +179,6 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     set -x
   fi
 
-  core::logger_init --name "$(basename "${0}"):core::envsubst()"
+  os::logger_init --name "$(basename "${0}"):core::envsubst()"
   core::envsubst "$@"
 fi

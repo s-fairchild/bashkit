@@ -20,10 +20,6 @@ import core/contract-utils.sh
 . /dev/null
 import core/file-utils.sh
 
-# shellcheck source=logger-utils.sh
-. /dev/null
-import core/logger-utils.sh
-
 # shellcheck source=sha512sum-utils.sh
 . /dev/null
 import core/sha512sum-utils.sh
