@@ -9,8 +9,17 @@ import core/contract-utils.sh
 . /dev/null
 import os/logger.sh
 
+# TODO update name to __BASHKIT_LIB_IGNITION_BUTANE_CONTAINER_WORKDIR
 [[ -v __BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR ]] \
   || readonly __BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR="/data"
+
+# TODO update name to __BASHKIT_LIB_IGNITION_BUTANE_CONTAINER_IMAGE
+[[ -v __BASHKIT_LIB_BUTANE_CONTAINER_IMAGE ]] \
+  || readonly __BASHKIT_LIB_BUTANE_CONTAINER_IMAGE="quay.io/coreos/butane:release"
+
+# Referenced by multiple scripts in forge.
+[[ -v __BASHKIT_LIB_BUTANE_IGNITION_PAYLOAD_SECRET_NAME_PREFIX ]] \
+  || readonly __BASHKIT_LIB_BUTANE_IGNITION_PAYLOAD_SECRET_NAME_PREFIX="ignition-payload-"
 
 ignition::usage_butane() {
   cat <<USAGE >&2
@@ -84,8 +93,7 @@ ignition::butane() {
 
   if [[ -n "${workdir_mount_src:-}" ]]; then
     if [[ ! -d "${workdir_mount_src}" ]]; then
-      log_error "directory not found: ${workdir_mount_src}"
-      return 1
+      os::throw "directory not found: ${workdir_mount_src}" || return
     fi
 
     local mount_options
@@ -93,8 +101,11 @@ ignition::butane() {
     mount_options+=",target=${__BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR}"
     mount_options+=",bind-propagation=rslave,no-dereference,ro=true"
 
+    # workdir does not exist without a mounted directory.
+    # Therefore we only include it with a mount.
     podman_run_options+=(
       "--mount=${mount_options}"
+      "--workdir=${__BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR}"
       "--security-opt=label=disable"
     )
   fi
@@ -104,14 +115,16 @@ ignition::butane() {
     "--rm"
     "--env='BU_*'"
     "--env='BUTANE_*'"
-    "--workdir=${__BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR}"
+    "--network=none"
   )
 
+  # TODO create a local/bin/butane script that runs butane the same as others (i. e. yq)
+  # Pass this extra information to local/bin/butane.
   local -ar _cmd=(
     "podman"
     "run"
     "${podman_run_options[@]}"
-    "quay.io/coreos/butane:release"
+    "${__BASHKIT_LIB_BUTANE_CONTAINER_IMAGE}"
     "$@"
   )
 
