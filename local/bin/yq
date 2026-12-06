@@ -3,6 +3,9 @@
 # Thin podman wrapper around docker.io/mikefarah/yq, so callers never need yq
 # installed on the host.
 
+[[ -v __BASHKIT_LIB_YQ_CONTAINER_IMAGE ]] \
+  || readonly __BASHKIT_LIB_YQ_CONTAINER_IMAGE="docker.io/mikefarah/yq:4.53.2"
+
 # core::yq()
 #
 # Thin podman wrapper around docker.io/mikefarah/yq:4.53.2.
@@ -35,6 +38,7 @@ core::yq() {
     "--env=YQ_*"
     "--volume=${PWD}:/workdir:O"
     "--workdir=/workdir"
+    "--network=none"
   )
 
   if [[ -n "${BASHKIT_PODMAN_LOG_LEVEL:-}" ]]; then
@@ -45,11 +49,9 @@ core::yq() {
     "--exit-status=1"
   )
 
-  local -r image="docker.io/mikefarah/yq:4.53.2"
-
   podman run \
     "${podman_run_options[@]}" \
-    "${image}" \
+    "${__BASHKIT_LIB_YQ_CONTAINER_IMAGE}" \
     "${yq_default_options[@]}" \
     "$@"
 }
