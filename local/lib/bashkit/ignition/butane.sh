@@ -25,7 +25,7 @@ Options:
 Remaining arguments are passed through to the butane container.
 
 Environment:
-  PODMAN_LOG_LEVEL     podman run log level. (default: warn)
+  BASHKIT_PODMAN_LOG_LEVEL     podman run log level. (default: warn)
   BUTANE_VOLUME_MOUNT  host directory to mount as the container workdir. (default: \$PWD)
 USAGE
 }
@@ -35,7 +35,7 @@ USAGE
 # Runs butane in a container with image quay.io/coreos/butane:release.
 #
 # Globals:
-#   PODMAN_LOG_LEVEL      podman run log level. (default: warn)
+#   BASHKIT_PODMAN_LOG_LEVEL      podman run log level. (default: warn)
 #   BUTANE_VOLUME_MOUNT   host directory to mount as the container workdir.
 # Arguments:
 #   -s secret  podman secret spec passed verbatim to `podman run --secret`
@@ -77,8 +77,8 @@ ignition::butane() {
   done
   shift $((OPTIND - 1))
 
-  if [[ -n "${PODMAN_LOG_LEVEL:-}" ]]; then
-    podman_run_options+=("--log-level=${PODMAN_LOG_LEVEL}")
+  if [[ -n "${BASHKIT_PODMAN_LOG_LEVEL:-}" ]]; then
+    podman_run_options+=("--log-level=${BASHKIT_PODMAN_LOG_LEVEL}")
   fi
 
   if [[ -n "${workdir_mount_src:-}" ]]; then
@@ -106,12 +106,14 @@ ignition::butane() {
     "--workdir=${__BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR}"
   )
 
-  local -r image="quay.io/coreos/butane:release"
-  log_sensitive "$(declare -p image podman_run_options __BASHKIT_LIB_BUTANE_CONTAINER_WORKDIR)" 1>&2
-  log_sensitive "${FUNCNAME[0]}() options: $*" 1>&2
-
-  podman run \
-    "${podman_run_options[@]}" \
-    "${image}" \
+  local -ar _cmd=(
+    "podman"
+    "run"
+    "${podman_run_options[@]}"
+    "quay.io/coreos/butane:release"
     "$@"
+  )
+
+  log_sensitive "${_cmd[*]@Q}"
+  "${_cmd[@]}"
 }

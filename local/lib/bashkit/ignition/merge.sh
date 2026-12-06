@@ -16,16 +16,9 @@ import core/sha512sum-utils.sh
 # shellcheck source=../../../bin/yq
 . /dev/null
 import ../../../bin/yq
-
-# The array the nameref operands below default to. `declare -g`, because
-# `import` sources this file from inside a function, where a plain `declare`
-# would make it local and gone by the time the functions run. Tested with
-# `declare -p`, not `[[ -v ]]`, because `-v` is false for an empty array.
-if ! declare -p __empty_array >/dev/null 2>&1; then
-  declare -gar __empty_array=()
-fi
-[[ -v __empty_array_ref ]] \
-  || readonly __empty_array_ref='__empty_array'
+# shellcheck source=../array/constants.sh
+. /dev/null
+import array/constants.sh
 
 # ignition_gen()
 #
@@ -81,13 +74,18 @@ ignition::gen() {
     "$(basename "${butane_path}")"
   )
 
+  local compiled_ign_out
   # Not an INFO-level log: this function's stdout is its return channel (compiled ignition JSON,
   # captured via `$(...)` by ignition_merge_compile_entry()) -- any console-level log write
   # here would corrupt that output. The caller already logs this at DEBUG before calling in.
-  if ! ignition::butane "${butane_opts[@]}"; then
-    log_error "ignition generation failed for ${butane_path}"
+  if ! compiled_ign_out="$(ignition::butane "${butane_opts[@]}")"; then
+    log_error "${FUNCNAME[0]}() failed to compile butane config into JSON: ${butane_path}"
     return 1
   fi
+  readonly compiled_ign_out
+
+  printf '%s' "${compiled_ign_out}"
+  return 0
 }
 
 # ignition_merge_read_inline_path()
@@ -123,8 +121,12 @@ ignition::merge_read_inline_path() {
   # Extend the merge path with the current index and the "inline" key.
   # e.g. ["ignition","config","merge",0,"inline"]
   local inline_jq_path
-  inline_jq_path="$(jq -c --argjson idx "${idx}" '. += [$idx, "inline"]' \
-    <<< "${merge_jq_path}")"
+  inline_jq_path="$(
+    jq -c \
+      --argjson idx "${idx}" \
+      '. += [$idx, "inline"]' \
+      <<< "${merge_jq_path}"
+    )"
 
   jq -r --argjson merge_jq_path  "${merge_jq_path}" \
     --argjson idx            "${idx}" \
@@ -165,9 +167,9 @@ ignition::merge_compile_entry() {
   # Preventing circular namerefs.
   local -r secrets="${4:-"${__empty_array_ref}"}"
 
-  log_debug "Generating ignition: ${butane_file_path}"
+  log_debug "Compiling ignition merge butane config into JSON: ${butane_file_path}"
   if ! ignition_json_out="$(ignition::gen "${butane_file_path}" "${secrets}")"; then
-    log_error "failed to generate ignition config from: ${butane_file_path}"
+    log_error "${FUNCNAME[0]}() failed to compile butane merge config entry into JSON: ${butane_file_path}"
     return 1
   fi
 
@@ -180,11 +182,13 @@ ignition::merge_compile_entry() {
   #
   # PIPESTATUS is checked by core::require_pipestatus below.
   # shellcheck disable=SC2312
-  if ! verification_hash_out="$(printf '%s' "${ignition_json_out}" \
-    | core::sha512sum_gen_stdin \
-    | core::checksum_format_verification_hash_sha512)"; then
+  if ! verification_hash_out="$(
+    printf '%s' "${ignition_json_out}" \
+      | core::sha512sum_gen_stdin \
+      | core::checksum_format_verification_hash_sha512
+    )"; then
 
-    log_error "failed to generate verification hash for: ${butane_file_path}"
+    log_error "failed to compute verification message digest for: ${butane_file_path}"
     return 1
   fi
 
@@ -272,22 +276,28 @@ getpath(\$verification_hash_jq_path) = \$verification_hash)" \
 #   0 otherwise.
 ignition::gen_config_merge_inlines() {
   log_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
+  local SCRIPT_NAME="${SCRIPT_NAME:-}:${FUNCNAME[0]}()"
 
   core::require_operands 2 "$@" || return
-  local -r butane_path="$1"
-  local -n out="$2"
+  local -r butane_path="${1}"
+  local -n out="${2}"
   local -r secrets="${3:-"${__empty_array_ref}"}"
 
   if [[ ! -f "${butane_path}" ]]; then
-    log_error "file not found: ${butane_path}"
+    log_error "butane config file not found: ${butane_path}"
     return 1
   fi
 
   # Parse the top-level butane YAML to compact JSON, stripping all comments.
   local config_json
-  if ! config_json="$(core::yq -o json -I 0 '... comments="" | . | select(. != null)' \
-    "${butane_path}")"; then
-    log_error "failed to load config json from: ${butane_path}"
+  if ! config_json="$(
+    core::yq -o json \
+      -I 0 \
+      '... comments="" | . | select(. != null)' \
+      "${butane_path}"
+    )"; then
+
+    log_error "failed to parse config json from: ${butane_path}"
     return 1
   fi
 
@@ -295,9 +305,13 @@ ignition::gen_config_merge_inlines() {
   local -r merge_jq_path='["ignition", "config", "merge"]'
 
   local -i entry_count
-  if ! entry_count="$(jq --argjson merge_jq_path "${merge_jq_path}" \
-    'getpath($merge_jq_path) | length' \
-    <<< "${config_json}")"; then
+  if ! entry_count="$(
+    jq --argjson merge_jq_path \
+      "${merge_jq_path}" \
+      'getpath($merge_jq_path) | length' \
+      <<< "${config_json}"
+    )"; then
+
     log_error "failed to get entry count."
     return 1
   fi
@@ -315,8 +329,13 @@ ignition::gen_config_merge_inlines() {
   for ((idx = 0; idx < entry_count; idx++)); do
     log_debug "Processing merge entry [${idx}]"
 
-    if ! butane_file_path="$(ignition::merge_read_inline_path "${config_json}" \
-      "${merge_jq_path}" "${idx}" "${_jq_bounds_check}")"; then
+    if ! butane_file_path="$(
+        ignition::merge_read_inline_path "${config_json}" \
+          "${merge_jq_path}" \
+          "${idx}" \
+          "${_jq_bounds_check}"
+      )"; then
+
       log_error "failed to read inline path at merge index ${idx}"
       return 1
     fi
@@ -326,16 +345,20 @@ ignition::gen_config_merge_inlines() {
       ignition_json \
       verification_hash \
       "${secrets}"; then
-      log_error "failed to compile ignition merge inline entry."
+
+      log_error "${FUNCNAME[0]}() failed to compile butane merge inline config entry into JSON: ${butane_path}"
       return 1
     fi
 
-    if ! config_json="$(ignition::merge_write_entry "${config_json}" \
-      "${merge_jq_path}" \
-      "${idx}" \
-      "${_jq_bounds_check}" \
-      "${ignition_json}" \
-      "${verification_hash}")"; then
+    if ! config_json="$(
+      ignition::merge_write_entry "${config_json}" \
+        "${merge_jq_path}" \
+        "${idx}" \
+        "${_jq_bounds_check}" \
+        "${ignition_json}" \
+        "${verification_hash}"
+    )"; then
+
       log_error "failed to update inline entry at merge index ${idx}"
       return 1
     fi
@@ -343,17 +366,25 @@ ignition::gen_config_merge_inlines() {
 
   log_info "Generating final main ignition config..."
   local ignition_out
-  if ! ignition_out="$(ignition::butane -m "$(dirname "${butane_path}")" \
-    -- \
-    --strict \
-    "--files-dir=files" \
-    <<< "${config_json}")"; then
-    log_error "failed to compile merged butane config to ignition JSON"
+  if ! ignition_out="$(
+    ignition::butane -m "$(dirname "${butane_path}")" \
+      -- \
+      --strict \
+      "--files-dir=files" \
+      <<< "${config_json}"
+    )"; then
+
+    log_error "${FUNCNAME[0]}() failed to compile merged butane config into ignition JSON."
     return 1
   fi
-  log_info "Config ok"
-  config_bytes="$(wc -c <<< "${ignition_out}")"
-  log_info "Config size: ${config_bytes} bytes"
+
+  local _info_msg
+  LC_ALL=C printf \
+    -v _info_msg \
+    "Config ok.\nConfig size: %.02fKiB\n" \
+    "$(( ${#ignition_out} / 1024 ))"
+  readonly _info_msg
+  log_info "${_info_msg}"
 
   # shellcheck disable=SC2034
   out="${ignition_out}"

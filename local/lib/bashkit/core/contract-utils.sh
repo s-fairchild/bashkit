@@ -28,6 +28,7 @@ import core/logger-utils.sh
 # Returns:
 #   Always 1.
 core::fail() {
+  # TODO remove this and replace with os::throw
   # One call, so the error and its trace are written as a single block.
   core::print_stack_trace "${FUNCNAME[1]}(): $*"
   return 1
