@@ -44,11 +44,12 @@ teardown() {
   assert_output ''
   assert_stub_args wait wait -n kubevirt \
     --for=condition=Available --timeout=60s deployment/virt-operator
-  assert_stderr_line \
-    '[INFO] kubectl wait -n kubevirt --for=condition=Available --timeout=60s deployment/virt-operator'
-  assert_stderr_line --partial \
+  assert_stderr_line --index 0 \
+    '[INFO] '"'kubectl'"' '"'wait'"' '"'-n'"' '"'kubevirt'"' '"'--for=condition=Available'"' '"'--timeout=60s'"' '"'deployment/virt-operator'"''
+  assert_stderr_line --index 1 --partial \
     '[INFO] Waiting for deployment/virt-operator in namespace kubevirt'
-  assert_stderr_line '[INFO] deployment.apps/virt-operator condition met'
+  assert_stderr_line --index 2 \
+    '[INFO] deployment.apps/virt-operator condition met'
 
   unstub kubectl
 }
@@ -123,7 +124,7 @@ teardown() {
   assert_success
   assert_file_contains "${TEST_DIR}/applied.yaml" '^kind: ConfigMap$'
   # assert_stderr_line '[INFO] kubectl apply -f -'
-  assert_stderr_line --index 0 '[INFO] "'"kubectl"'" "'"apply"'" "'"-f"'" "'"-"'"'
+  assert_stderr_line --index 0 '[INFO] '"'kubectl'"' '"'apply'"' '"'-f'"' '"'-'"''
   assert_stderr_line --index 1 '[INFO] configmap/app created'
 
   unstub kubectl
