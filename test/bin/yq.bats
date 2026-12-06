@@ -39,10 +39,10 @@ teardown() {
   unstub podman
 }
 
-@test "yq: stdin reaches yq, and PODMAN_LOG_LEVEL is passed on" {
+@test "yq: stdin reaches yq, and BASHKIT_PODMAN_LOG_LEVEL is passed on" {
   stub podman "$(stub_args_plan 'run' run "cat")"
 
-  PODMAN_LOG_LEVEL=debug bin_run -i 'kind: Pod' yq '.kind'
+  BASHKIT_PODMAN_LOG_LEVEL=debug bin_run -i 'kind: Pod' yq '.kind'
   assert_success
   assert_output 'kind: Pod'
   assert_file_contains "${TEST_DIR}/run.args" '^--log-level=debug$'

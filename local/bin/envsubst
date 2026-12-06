@@ -33,7 +33,7 @@ Options:
 Remaining arguments are passed through to the envsubst container.
 
 Environment:
-    PODMAN_LOG_LEVEL  podman run log level. (default: warn)
+    BASHKIT_PODMAN_LOG_LEVEL  podman run log level. (default: warn)
 
 All ENVSUBST_* environment variables are forwarded to the container
 automatically.
@@ -47,7 +47,7 @@ USAGE
 # podman type=env secret.
 #
 # Globals:
-#   PODMAN_LOG_LEVEL  Optional. podman run log level. (default: warn)
+#   BASHKIT_PODMAN_LOG_LEVEL  Optional. podman run log level. (default: warn)
 # Arguments:
 #   -s <secret>       podman secret name to mount as a type=env secret.
 #                     Repeatable.
@@ -118,9 +118,9 @@ core::envsubst() {
     "--env=ENVSUBST_*"
   )
 
-  if [[ -n "${PODMAN_LOG_LEVEL:-}" ]]; then
-    _log_entry_debug "$(declare -p PODMAN_LOG_LEVEL)"
-    _cmd+=("--log-level=${PODMAN_LOG_LEVEL}")
+  if [[ -n "${BASHKIT_PODMAN_LOG_LEVEL:-}" ]]; then
+    _log_entry_debug "$(declare -p BASHKIT_PODMAN_LOG_LEVEL)"
+    _cmd+=("--log-level=${BASHKIT_PODMAN_LOG_LEVEL}")
   fi
 
   local -r image="docker.io/steve51516/envsubst:latest"

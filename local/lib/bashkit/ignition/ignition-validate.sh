@@ -29,7 +29,7 @@ Options:
 Remaining arguments are passed through to the ignition-validate container.
 
 Environment:
-  PODMAN_LOG_LEVEL       podman run log level. (default: warn)
+  BASHKIT_PODMAN_LOG_LEVEL       podman run log level. (default: warn)
 USAGE
 }
 
@@ -38,7 +38,7 @@ USAGE
 # Runs ignition-validate in a container, passing all non-option arguments through to it.
 #
 # Globals:
-#   PODMAN_LOG_LEVEL   Optional. podman run log level.
+#   BASHKIT_PODMAN_LOG_LEVEL   Optional. podman run log level.
 # Arguments:
 #   -s secret              podman secret spec (repeatable).
 #   -m workdir_mount_src   Host directory bind-mounted read-only at the container workdir.
@@ -79,8 +79,8 @@ ignition::validate() {
   done
   shift $((OPTIND - 1))
 
-  if [[ -n "${PODMAN_LOG_LEVEL:-}" ]]; then
-    podman_run_options+=("--log-level=${PODMAN_LOG_LEVEL}")
+  if [[ -n "${BASHKIT_PODMAN_LOG_LEVEL:-}" ]]; then
+    podman_run_options+=("--log-level=${BASHKIT_PODMAN_LOG_LEVEL}")
   fi
 
   if [[ -n "${workdir_mount_src}" ]]; then

@@ -35,10 +35,10 @@ teardown() {
   unstub podman
 }
 
-@test "validate: -s secrets, -m mount and PODMAN_LOG_LEVEL" {
+@test "validate: -s secrets, -m mount and BASHKIT_PODMAN_LOG_LEVEL" {
   stub podman "$(stub_args_plan 'run' run)"
 
-  PODMAN_LOG_LEVEL=info bashkit_run ignition::validate \
+  BASHKIT_PODMAN_LOG_LEVEL=info bashkit_run ignition::validate \
     -s 'cfg,type=mount,target=/data/config.ign' -m /srv/ignition config.ign
   assert_success
 

@@ -11,7 +11,7 @@
 # environment without shell quoting issues.
 #
 # Globals:
-#   PODMAN_LOG_LEVEL   Optional. podman run log level. (default: warn)
+#   BASHKIT_PODMAN_LOG_LEVEL   Optional. podman run log level. (default: warn)
 # Arguments:
 #   $@   All arguments are passed through to the containerized yq.
 # Outputs:
@@ -37,8 +37,8 @@ core::yq() {
     "--workdir=/workdir"
   )
 
-  if [[ -n "${PODMAN_LOG_LEVEL:-}" ]]; then
-    podman_run_options+=("--log-level=${PODMAN_LOG_LEVEL}")
+  if [[ -n "${BASHKIT_PODMAN_LOG_LEVEL:-}" ]]; then
+    podman_run_options+=("--log-level=${BASHKIT_PODMAN_LOG_LEVEL}")
   fi
 
   local -a yq_default_options=(

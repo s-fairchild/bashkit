@@ -32,7 +32,7 @@ Options:
 Remaining arguments are passed through to the coreos-installer container.
 
 Environment:
-    PODMAN_LOG_LEVEL       podman run log level. (default: warn)
+    BASHKIT_PODMAN_LOG_LEVEL       podman run log level. (default: warn)
 USAGE
 }
 
@@ -42,7 +42,7 @@ USAGE
 # quay.io/coreos/coreos-installer:release.
 #
 # Globals:
-#   PODMAN_LOG_LEVEL  podman run log level (default: warn).
+#   BASHKIT_PODMAN_LOG_LEVEL  podman run log level (default: warn).
 # Arguments:
 #   -s <spec>  podman secret spec passed verbatim to `podman run --secret`
 #              (e.g. "my-key,type=mount,target=/data/my-key"). Repeatable.
@@ -118,9 +118,9 @@ core::coreos-installer() {
     "--workdir=/data"
   )
 
-  if [[ -n "${PODMAN_LOG_LEVEL:-}" ]]; then
-    _log_entry_debug "$(declare -p PODMAN_LOG_LEVEL)"
-    _cmd+=("--log-level=${PODMAN_LOG_LEVEL}")
+  if [[ -n "${BASHKIT_PODMAN_LOG_LEVEL:-}" ]]; then
+    _log_entry_debug "$(declare -p BASHKIT_PODMAN_LOG_LEVEL)"
+    _cmd+=("--log-level=${BASHKIT_PODMAN_LOG_LEVEL}")
   fi
 
   local s

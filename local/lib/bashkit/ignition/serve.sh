@@ -43,7 +43,7 @@ USAGE
 # Launches a containerized nginx server for serving ignition configs over HTTPS.
 #
 # Globals:
-#   PODMAN_LOG_LEVEL   Optional. podman run log level. (default: warn)
+#   BASHKIT_PODMAN_LOG_LEVEL   Optional. podman run log level. (default: warn)
 # Arguments:
 #   -i ignition_secret  Podman secret containing the ignition config to serve as
 #         config.ign. Omit when ignition is delivered by some other means (e.g. a
@@ -131,7 +131,7 @@ ignition::serve() {
     "-i"
     "--pull=missing"
     "--security-opt=label=disable"
-    "--log-level=${PODMAN_LOG_LEVEL:-warn}"
+    "--log-level=${BASHKIT_PODMAN_LOG_LEVEL:-warn}"
     "--publish=0.0.0.0:8180:8080"
     "--publish=0.0.0.0:8181:8081"
     "--secret=${ssl_cert},target=${__ssl_cert_mount_path},mode=0400,uid=65532,gid=65532"

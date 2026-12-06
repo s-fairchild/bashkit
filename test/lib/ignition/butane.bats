@@ -39,7 +39,7 @@ teardown() {
   unstub podman
 }
 
-@test "butane: -s secrets, -m mount and PODMAN_LOG_LEVEL" {
+@test "butane: -s secrets, -m mount and BASHKIT_PODMAN_LOG_LEVEL" {
   stub podman "$(stub_args_plan 'run' run)"
 
   BASHKIT_PODMAN_LOG_LEVEL=debug bashkit_run ignition::butane \

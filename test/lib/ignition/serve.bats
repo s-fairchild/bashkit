@@ -51,7 +51,7 @@ CASE
 @test "serve: without -i or -s, only the TLS secrets, and a warning" {
   stub podman "$(stub_args_plan 'run' run)"
 
-  PODMAN_LOG_LEVEL=info bashkit_run ignition::serve -c cert -k key
+  BASHKIT_PODMAN_LOG_LEVEL=info bashkit_run ignition::serve -c cert -k key
   assert_success
   assert_stderr_line --partial 'option(s) not provided. No secrets will be mounted.'
   assert_file_contains "${TEST_DIR}/run.args" '^--log-level=info$'

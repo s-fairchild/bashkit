@@ -38,10 +38,10 @@ teardown() {
   unstub podman
 }
 
-@test "coreos-installer: -s secrets, -m mounts and PODMAN_LOG_LEVEL" {
+@test "coreos-installer: -s secrets, -m mounts and BASHKIT_PODMAN_LOG_LEVEL" {
   stub podman "$(stub_args_plan 'run' run)"
 
-  PODMAN_LOG_LEVEL=info bin_run coreos-installer \
+  BASHKIT_PODMAN_LOG_LEVEL=info bin_run coreos-installer \
     -s 'key,type=mount,target=/data/key' -s 'cert,type=mount,target=/data/cert' \
     -m 'type=bind,src=/dev/sdz,target=/dev/sdz' -- install /dev/sdz
   assert_success

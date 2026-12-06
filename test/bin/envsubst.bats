@@ -32,10 +32,10 @@ teardown() {
   unstub podman
 }
 
-@test "envsubst: -s secrets as env secrets, -e variables, and PODMAN_LOG_LEVEL" {
+@test "envsubst: -s secrets as env secrets, -e variables, and BASHKIT_PODMAN_LOG_LEVEL" {
   stub podman "$(stub_args_plan 'run' run)"
 
-  PODMAN_LOG_LEVEL=warn bin_run envsubst -s db-password \
+  BASHKIT_PODMAN_LOG_LEVEL=warn bin_run envsubst -s db-password \
     -e 'HOST="r10.example.lan"' -e PORT=8443
   assert_success
   assert_stub_args run run -i --rm '--env=ENVSUBST_*' --log-level=warn \
