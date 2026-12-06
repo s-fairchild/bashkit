@@ -136,6 +136,28 @@ The file name is put together when a script starts, not when
   absolute `log_file = ...` in your own config. A config file's `log_file` must be an
   absolute path, which is why bashkit's shipped configs don't set one.
 
+## Environment variables
+
+Every environment variable bashkit reads for itself starts with `BASHKIT_`.
+bashkit only reads them; set them from outside, the same way as
+`BASHKIT_ENV`. The prefix keeps a consumer's own variables, and generic
+names set for some other purpose, from changing what bashkit does.
+
+| Variable | Read by | Effect |
+| --- | --- | --- |
+| `BASHKIT_ENV` | `core::logger_init` | Picks the config file and the log file name ([Setting `BASHKIT_ENV`](#setting-bashkit_env)) |
+| `BASHKIT_LOG_CONFIG`, `BASHKIT_LOG_CONFIG_DIR` | `core::logger_init` | Picks the config file ([Logging configuration](#logging-configuration)) |
+| `BASHKIT_LOG_FILE`, `BASHKIT_LOG_DIR` | `core::logger_init` | Also logs to a file ([Logging to a file](#logging-to-a-file)) |
+| `BASHKIT_VERBOSE`, `BASHKIT_QUIET`, `BASHKIT_LEVEL` | `core::logger_init` | Log level ([Verbosity and level](#verbosity-and-level)) |
+| `BASHKIT_PODMAN_LOG_LEVEL` | `ignition::butane`, `ignition::validate`, `ignition::serve`, and the `coreos-installer`, `envsubst` and `yq` wrappers | Passed to `podman run --log-level`. Unset, podman uses its default, `warn`; `ignition::serve` always passes `warn` itself |
+
+`BASHKIT_PODMAN_LOG_LEVEL` used to be `PODMAN_LOG_LEVEL`. bashkit no longer
+reads the old name, so rename it wherever you set it.
+
+The one unprefixed exception is `XTRACE`: the `local/bin/*` wrappers, run as
+scripts, turn on `set -x` when it is a true boolean (an invalid value is
+ignored). It is a convention shared with consumers' own entry scripts.
+
 ## Structure
 
 ```
@@ -184,7 +206,6 @@ local/
       podman-secret.sh            # podman::secret_{exists,create_replace_from_stdin,
                                   # create_from_file,showsecret,gen_file_secretsdata,filter_by_label}
       podman-volume.sh            # podman::volume_{exists,create,export_untar_stdout}
-      podman-build.sh              # podman::build and helpers for driving podman-build(1)
     virsh/
       virsh.sh                   # umbrella loader for this directory
       virsh-domain.sh             # virsh::domain_{define,undefine,create,start,destroy,
@@ -231,6 +252,9 @@ In short:
 - Every sourced file can be sourced again without changing anything: there
   are no double-inclusion guards, and constants are only defined if they
   aren't already (`[[ -v X ]] || readonly X="..."`).
+- Environment variables bashkit reads are named `BASHKIT_*`, and bashkit
+  never sets them ([Environment variables](#environment-variables)). Private
+  constants are `__BASHKIT_<MODULE>_*`.
 - Argument validation goes through `core::require_operands N "$@" || return`
   followed by `local -r x="$1"`, not manual `${1?...}` checks.
 - Function entry is logged as the first line of every function:

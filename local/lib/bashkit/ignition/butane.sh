@@ -25,8 +25,7 @@ Options:
 Remaining arguments are passed through to the butane container.
 
 Environment:
-  BASHKIT_PODMAN_LOG_LEVEL     podman run log level. (default: warn)
-  BUTANE_VOLUME_MOUNT  host directory to mount as the container workdir. (default: \$PWD)
+  BASHKIT_PODMAN_LOG_LEVEL  podman run log level. (default: warn)
 USAGE
 }
 
@@ -35,8 +34,7 @@ USAGE
 # Runs butane in a container with image quay.io/coreos/butane:release.
 #
 # Globals:
-#   BASHKIT_PODMAN_LOG_LEVEL      podman run log level. (default: warn)
-#   BUTANE_VOLUME_MOUNT   host directory to mount as the container workdir.
+#   BASHKIT_PODMAN_LOG_LEVEL  Optional. podman run log level. (default: warn)
 # Arguments:
 #   -s secret  podman secret spec passed verbatim to `podman run --secret`
 #              (e.g. "my-key,type=mount,target=/data/files/secrets/my-key"). Repeatable.

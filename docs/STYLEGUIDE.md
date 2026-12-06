@@ -272,10 +272,22 @@ their consumers:
     fails under `set -u`.
   - The boolean spellings are `__BASHKIT_CORE_BOOLEAN_*`
     (`core/boolean-utils.sh`).
-- User-facing tunables are unprefixed environment variables that are read
-  only.
-  - For example, `XTRACE` and `PODMAN_LOG_LEVEL`.
-- Always read a tunable with a default, like `${VAR:-}`.
+- User-facing tunables are environment variables that bashkit only reads,
+  never sets. Name each one `BASHKIT_` plus what it controls, with no
+  leading underscores (those mark the private constants above).
+  - For example, `BASHKIT_ENV`, `BASHKIT_LEVEL`, and
+    `BASHKIT_PODMAN_LOG_LEVEL`.
+  - The environment is shared with the consumer and everything it runs. A
+    generic name like `PODMAN_LOG_LEVEL` may already be set there for some
+    other purpose, and would then change what bashkit does without anyone
+    meaning it to. That is why `PODMAN_LOG_LEVEL` was renamed
+    `BASHKIT_PODMAN_LOG_LEVEL`; the old name is no longer read.
+  - The one exception is `XTRACE`, which `local/bin/*` wrappers check when
+    they run as scripts (§6.1). It is a convention shared with consumers'
+    own entry scripts, not a bashkit setting.
+- Always read a tunable with a default, like `${BASHKIT_VAR:-}`.
+- List every tunable a function reads under `Globals:` in its comment
+  (§4.1). A usage printer lists them under `Environment:`.
 
 ---
 
@@ -752,11 +764,10 @@ another reason. Don't copy their patterns.
 
 | File | Deviation | Rule |
 | --- | --- | --- |
-| `podman/podman-{build,container,volume}.sh` | Stale `# hack/lib/...` path header before the ShellCheck line | §1.2, §1.3 |
+| `podman/podman-{container,volume}.sh` | Stale `# hack/lib/...` path header before the ShellCheck line | §1.2, §1.3 |
 | `ignition/{butane,ignition-validate,serve}.sh` | Header comment comes before `# shellcheck shell=bash` | §1.2 |
 | `local/bin/envsubst` | `# shellcheck shell=bash` instead of a shebang | §1.2 |
 | `core/bin-utils.sh`, `core/yq-utils.sh`, `kube/kube.sh` | No file header comment | §1.3 |
-| `podman/podman-build.sh` | Unprefixed constants (`ARGFILE_CONF`, `PODMAN_BUILD_*`) | §3.2 |
 | `openssl/cert-utils.sh` | `local -r x="$(...)"` | Google (declare and assign separately) |
 | Several files | Function comments missing `Globals:` or other sections | §4.1 |
 | `virsh/virsh-network.sh` (`virsh::net_define`) | Writes the network XML to a `mktemp` file with no stated reason. `virsh net-define <(printf ...)` may work instead; test it before changing | §4.7 |
