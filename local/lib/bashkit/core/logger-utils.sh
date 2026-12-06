@@ -99,9 +99,9 @@ core::_sensitive_noop() { return 0; }
 # operand. Either way the line goes to stderr: the fallback writes there
 # itself, and core::logger_init sets `--stderr-level DEBUG`:
 #
-#   local _log_entry_error
-#   _log_entry_error="$(core::logger_resolve error)"
-#   "${_log_entry_error}" "message"
+#   local logger
+#   logger="$(core::logger_resolve error)"
+#   "${logger}" "message"
 #
 # Globals:
 #   None.
@@ -155,11 +155,12 @@ core::logger_resolve() {
 # Returns:
 #   Always 0.
 core::print_stack_trace() {
+  # TODO remove this and replace all calls with os::print_stack_trace
   core::_log_entry_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "${*:-}"))"
 
-  local _log_entry_error
-  _log_entry_error="$(core::logger_resolve error)"
-  readonly _log_entry_error
+  local logger
+  logger="$(core::logger_resolve error)"
+  readonly logger
 
   # Only stderr is captured; fd 3 keeps stdout as it was, because
   # bash-logger's `color = auto` tests whether stdout is a terminal.
@@ -169,12 +170,12 @@ core::print_stack_trace() {
     report="$(
       {
         if (( $# > 0 )); then
-          "${_log_entry_error}" "$*"
+          "${logger}" "$*"
         fi
 
-        "${_log_entry_error}" "Stack trace (most recent call first):"
+        "${logger}" "Stack trace (most recent call first):"
         for (( i = 1; i < ${#FUNCNAME[@]}; i++ )); do
-          "${_log_entry_error}" "  at ${FUNCNAME[${i}]} (${BASH_SOURCE[${i}]}:${BASH_LINENO[$((i - 1))]})"
+          "${logger}" "  at ${FUNCNAME[${i}]} (${BASH_SOURCE[${i}]}:${BASH_LINENO[$((i - 1))]})"
         done
       } 2>&1 1>&3
     )"

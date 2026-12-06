@@ -162,7 +162,7 @@ os::print_stack_trace() {
         "${logger}" "Stack trace (most recent call first):"
         for (( i = 1; i < ${#FUNCNAME[@]}; i++ )); do
           "${logger}" \
-            "  at ${FUNCNAME[i]} (${BASH_SOURCE[i]:-}:${BASH_LINENO[i - 1]:-})"
+            "${logger}" "  at ${FUNCNAME[${i}]} (${BASH_SOURCE[${i}]:-}:${BASH_LINENO[$((i - 1))]})"
         done
       } 2>&1 1>&3
     )"
@@ -174,6 +174,7 @@ os::print_stack_trace() {
   if [[ -n "${report}" ]]; then
     cat >&2 <<<"${report}"
   fi
+
   return 0
 }
 
