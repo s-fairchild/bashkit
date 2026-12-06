@@ -42,7 +42,7 @@ teardown() {
 @test "butane: -s secrets, -m mount and PODMAN_LOG_LEVEL" {
   stub podman "$(stub_args_plan 'run' run)"
 
-  PODMAN_LOG_LEVEL=debug bashkit_run ignition::butane \
+  BASHKIT_PODMAN_LOG_LEVEL=debug bashkit_run ignition::butane \
     -s 'key-a,type=mount,target=/data/files/secrets/key-a' \
     -s 'key-b,type=mount,target=/data/files/secrets/key-b' \
     -m "${TEST_DIR}/deploy" -- --strict main.bu
