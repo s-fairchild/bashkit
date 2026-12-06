@@ -34,7 +34,8 @@ kube::kustomize_build() {
   local -r kustomize_dir="${1}"
 
   if ! [[ -d "${kustomize_dir}" ]]; then
-    core::fail "directory not found: ${kustomize_dir}" || return
+    log_error "directory not found: ${kustomize_dir}"
+    return 1
   fi
 
   local -a _cmd=(
@@ -43,7 +44,7 @@ kube::kustomize_build() {
     "${kustomize_dir}"
   )
 
-  log_info "${_cmd[*]}"
+  log_info "${_cmd[*]@Q}"
   # Don't add 2>&1: it would mix kustomize's warnings (deprecated fields and
   # so on) into the manifests that callers pipe to kubectl or yq.
   "${_cmd[@]}"

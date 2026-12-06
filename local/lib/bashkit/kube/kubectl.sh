@@ -113,7 +113,7 @@ kube::kubectl_wait() {
   )
 
   readonly _cmd
-  log_info "${_cmd[*]}"
+  log_info "${_cmd[*]@Q}"
 
   local msg_prefix="Waiting for ${resource}"
   [[ -z "${namespace}" ]] || msg_prefix+=" in namespace ${namespace}"
@@ -131,7 +131,7 @@ kube::kubectl_wait() {
     "log_${level}" "${line}"
   done
 
-  [[ "${level}" != "error" ]] || return 1
+  [[ "${level}" == "info" ]] || return 1
 }
 
 # kube::kubectl_file_op(operation [file [kubectl_args...]])
@@ -188,7 +188,7 @@ kube::kubectl_file_op() {
     _cmd+=("$@")
   fi
   readonly _cmd
-  log_info "${_cmd[*]}"
+  log_info "${_cmd[*]@Q}"
 
   local -a _cmd_logs
   local level="info"
