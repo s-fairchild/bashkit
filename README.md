@@ -21,7 +21,7 @@ bashkit with `import`. Every library imports its own dependencies by name,
 so `local/bin/*` wrappers and `local/lib/bashkit/**/*.sh` libraries work
 regardless of the caller's CWD. A wrapper run as a script sources the
 bootstrap itself. Sourcing a library never initializes the logger: the
-script calls `os::logger_init` (`core/logger-utils.sh`), which, if
+script calls `os::logger_init` (`os/logger.sh`) once, which, if
 `init_logger` isn't already defined, sources the first `logging.sh` it finds:
 
 1. `vendor/bash-logger/` — bashkit's own submodule. Consumers need
@@ -174,10 +174,8 @@ local/
       core.sh                   # umbrella loader for this directory
       bin-utils.sh               # sources local/bin/{bw,coreos-installer,yq} for library-style use
       boolean-utils.sh           # core::bool_is_{valid,true}, __BASHKIT_CORE_BOOLEAN_* constants
-      contract-utils.sh          # core::fail, core::require_{operands,pipestatus,nameref},
+      contract-utils.sh          # core::require_{operands,pipestatus,nameref},
                                   # core::is_option_arg_dup, core::with_xtrace_suppressed
-      logger-utils.sh            # core::logger_{init,resolve}, core::print_stack_trace,
-                                  # core::_log_entry_debug
       file-utils.sh               # core::file_read_builtin, core::file_read_preserve_newlines,
                                   # core::file_parse_extension
       sha512sum-utils.sh          # core::sha512sum wrapper + core::checksum_parse_hash
@@ -198,7 +196,10 @@ local/
       cert-utils.sh               # openssl::private_key_gen, openssl::self_signed_cert_gen
     os/
       bk-bootstrap.sh             # sourced first by a script: strict shell options, `import`,
-                                  # os::throw, os::print_stack_trace, os::source_http
+                                  # os::source_http; sources exceptions.sh
+      exceptions.sh               # os::throw, os::print_stack_trace — work with or without
+                                  # bash-logger loaded
+      logger.sh                   # os::logger_init — finds, configures and starts bash-logger
     podman/
       podman.sh                  # umbrella loader for this directory
       podman-container.sh         # podman::container — runs a nested podman sharing the host's

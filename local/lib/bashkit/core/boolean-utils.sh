@@ -5,20 +5,16 @@
 # core::bool_is_true. Both accept true/false, yes/no, and on/off in any case,
 # and the integers 1/0.
 #
-# os::logger_init calls core::bool_is_true before bash-logger is loaded, so
-# nothing here may need the logging API. The only dependency is
-# logger-utils.sh (core::logger_resolve, core::print_stack_trace), which
-# imports this file in turn. `import` loads each file once, which ends the
-# loop.
+# os::logger_init calls core::bool_is_valid and core::bool_is_true before
+# bash-logger is loaded, so nothing here may call the logging API unguarded.
+# The only dependency is os/exceptions.sh (os::throw), which imports nothing.
+# Don't import os/logger.sh here: it imports this file, and ShellCheck,
+# linting from another directory, follows that cycle until it runs out of
+# memory.
 
-# logger-utils.sh sources this file, so this directive doesn't point back at
-# it. ShellCheck doesn't recognize that cycle as recursion when it lints from
-# another directory, and follows it 100 levels deep until it runs out of
-# memory. logger-utils.sh is linted on its own.
-#
-# shellcheck source=../os/logger.sh
+# shellcheck source=../os/exceptions.sh
 . /dev/null
-import os/logger.sh
+import os/exceptions.sh
 
 [[ -v __BASHKIT_CORE_BOOLEAN_TRUE ]] \
   || readonly __BASHKIT_CORE_BOOLEAN_TRUE="true"
@@ -112,10 +108,6 @@ core::bool_is_true() {
   local -r bool="${1:-}"
 
   if ! core::bool_is_valid "${bool}"; then
-    local _logger_entry
-    _logger_entry="$(os::_logger_entry_resolve error)"
-    readonly _logger_entry
-
     # log_error prints only its first operand, so build a single string.
     local msg
     printf -v msg \

@@ -170,12 +170,14 @@ record.
   ```
 
   - `. /dev/null` does nothing. It is only there for the directive.
-- If two files import each other, point the directive on one side at
-  `/dev/null`, with a comment saying why. Linted from another directory,
-  ShellCheck doesn't recognize the cycle as recursion. It follows it 100
-  levels deep and runs out of memory. The only cycle today is
-  `core/boolean-utils.sh` <-> `core/logger-utils.sh`, and the directive in
-  `boolean-utils.sh` is the one pointed at `/dev/null`.
+- Avoid files that import each other. Linted from another directory,
+  ShellCheck doesn't recognize the cycle as recursion: it follows it 100
+  levels deep and runs out of memory, and `make lint` never finishes.
+  - There is no cycle today. `os/logger.sh` imports `core/boolean-utils.sh`,
+    so `boolean-utils.sh` imports only what it calls, `os/exceptions.sh`,
+    and not `os/logger.sh`.
+  - If a cycle can't be avoided, point the directive on one side at
+    `/dev/null`, with a comment saying why.
 - Outside the imports, prefer `.` over `source`, for example for the
   bootstrap itself.
   - In bash they are the same builtin and behave identically; `.` is just
@@ -189,30 +191,31 @@ record.
     [SC1090](https://www.shellcheck.net/wiki/SC1090).
 - The logging library (`bash-logger`) lives outside this repo.
   - Sourcing a library never loads or initializes it (§2.1). The entry
-    point calls `os::logger_init` once, after its imports.
-    `core/contract-utils.sh` imports `core/logger-utils.sh`, which defines
-    it:
+    point calls `os::logger_init` once, after its imports. `os/logger.sh`
+    defines it, and `core/contract-utils.sh` imports that file, so either
+    import will do:
 
     ```bash
     . "<bashkit>/local/lib/bashkit/os/bk-bootstrap.sh"
-    import core/contract-utils
+    import os/logger core/contract-utils
     os::logger_init --name "$(basename "$0")"
     ```
 
   - Never source `logging.sh` by path. `os::logger_init` finds it.
-  - `os::logger_init` does nothing if `init_logger` is already defined.
-    Otherwise it sources the first `logging.sh` it finds in
+  - `os::logger_init` does nothing if `init_logger` is already defined, so
+    the first call configures the logger and every later one changes
+    nothing. Otherwise it sources the first `logging.sh` it finds in
     `vendor/bash-logger/`, a `bash-logger/` beside bashkit,
     `~/.local/lib/bash-logger/`, `/usr/local/lib/bash-logger/`, then
     `/usr/lib/bash-logger/`.
   - It passes `init_logger` the config file the environment selects
-    (`BASHKIT_LOG_CONFIG`, `BASHKIT_ENV`; see `core::_logger_config_path`).
+    (`BASHKIT_LOG_CONFIG`, `BASHKIT_ENV`; see `os::_logger_config_path`).
   - It passes `--verbose`, `--quiet`, and `--level` from `BASHKIT_VERBOSE`,
     `BASHKIT_QUIET`, and `BASHKIT_LEVEL`, and fails before loading anything
     if either boolean isn't one (§8).
   - It passes `--log` with `BASHKIT_LOG_FILE` when that variable is set,
     and otherwise with `${BASHKIT_ENV}.log` in `BASHKIT_LOG_DIR` when that
-    one is (see `core::_logger_log_file_path`).
+    one is (see `os::_logger_log_file_path`).
     Shipped `.bashkit/` configs don't set `log_file`: bash-logger requires
     an absolute path there, and consumers would inherit it.
   - It always routes every level to stderr (`--stderr-level DEBUG`), so log
@@ -240,7 +243,7 @@ After the `::` comes lowercase `snake_case`, ordered as noun then verb
   `<ns>::<noun>_is_<state>` or `<ns>::<noun>_exists`.
 - **Usage printers** are named `<ns>::usage_<function-suffix>`.
 - **Private helpers**, called only from their own file, put an underscore
-  after the `::` (`core::_logger_source`, `core::_echo_stderr`). Consumers
+  after the `::` (`os::_logger_source`, `os::_echo_stderr`). Consumers
   must not call them, so they can change without notice. They still get a
   full function comment (§4.1).
 - **Exception:** a wrapper executable's functions may reuse the wrapped
@@ -368,11 +371,12 @@ Leave a blank line after it. Three cases need something different:
 - In `local/bin/*` wrappers, wrap the line in
   `if declare -f log_debug >/dev/null 2>&1; then ... fi`.
   - Wrappers may run without the logger loaded.
-- In `core/logger-utils.sh` and `core/boolean-utils.sh`, which run before the
-  logger may be loaded, call `core::_log_entry_debug` with the same message
-  instead. It uses `log_debug` once the logger is loaded, and before that
-  writes to stderr when `BASHKIT_VERBOSE` or `BASHKIT_LEVEL` asks for debug
-  output.
+- In `os/exceptions.sh`, `os/logger.sh` and `core/boolean-utils.sh`, which
+  run before the logger may be loaded, either wrap the line in the same
+  `declare -f log_debug` check (as `core::bool_is_valid` does) or leave it
+  out.
+  - Most functions there have none: they run before there is anything to log
+    to, or while an error is being reported.
 
 ### 4.3 Operand validation — *Addition*
 
@@ -388,7 +392,7 @@ local -r search="$2"
 - `|| return` is required.
   - `core::require_operands` only returns from itself, not from its caller.
   - Use a bare `|| return`, not `|| return 1`, after every `core::require_*`
-    check and every `core::fail` call. The caller then passes on whatever
+    check and every `os::throw` call. The caller then passes on whatever
     status the helper produced instead of hardcoding one.
 - Don't use `${1?...}` or `${1?$(log_fatal ...)}` in new code.
 - Give optional operands a default.
@@ -426,26 +430,34 @@ shift $((OPTIND - 1))
 
 Library functions `return` and never `exit`. `log_fatal` is only for states
 that can't be recovered from. For bad input or a failed command, call
-`core::fail` and return its status, so the caller decides what happens:
+`os::throw` and return its status, so the caller decides what happens:
 
 ```bash
-[[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
+[[ -n "${input}" ]] || { os::throw "input cannot be empty string." || return; }
 ```
 
-- `core::fail "<msg>"` logs `<caller>(): <msg>` at ERROR level, prints a
-  stack trace (`core::print_stack_trace`), and returns 1.
-  - Don't repeat the function name in `<msg>`. `core::fail` adds it.
-- Always follow it with `|| return` (§4.3), even inside a `case` arm.
-  - Write `core::fail "..." || return`, not `core::fail "..."; return`.
+- `os::throw "<msg>"` (`os/exceptions.sh`) writes
+  `<caller>() - Exception: <msg>` and a stack trace (`os::print_stack_trace`)
+  to stderr as one block, at ERROR level, and returns 1.
+  - Don't repeat the function name in `<msg>`. `os::throw` adds it.
+  - Put everything about the error in `<msg>`, even several lines of it,
+    rather than printing part of it first. Only then do the message and its
+    trace stay together when other processes write to the same stderr.
+  - To return another status, set `r` for the call:
+    `r=5 os::throw "<msg>" || return`. A value that isn't a whole number
+    from 1 to 255 is ignored, so the call can never return 0.
+- Always follow it with `|| return` (§4.3), even inside a `case` arm or as a
+  function's last command.
+  - Write `os::throw "..." || return`, not `os::throw "..."; return`.
+  - errexit doesn't stop a function called in an `if` or on the left of
+    `||`, so without `|| return` it carries on past the error.
 - Use it instead of a `log_error` + `return 1` pair.
-  - Exception: code that must work before the logger is loaded (the
-    functions in `core/logger-utils.sh` and `core/boolean-utils.sh`) uses
-    `echo ... >&2` or `core::logger_resolve`, then
-    `core::print_stack_trace`, and returns its own status instead.
-    - `core::print_stack_trace` lives in `logger-utils.sh` for this reason.
-      That file imports only `boolean-utils.sh`, and `boolean-utils.sh`
-      imports only `logger-utils.sh`. Neither may import anything else,
-      including `contract-utils.sh`.
+  - It works before the logger is loaded too: it writes straight to stderr
+    until bash-logger defines `log_error`. Code that runs before the logger
+    exists (`os/logger.sh`, `core/boolean-utils.sh`) uses it as well.
+  - `os/exceptions.sh` imports nothing, and `os/bk-bootstrap.sh` sources it
+    before anything else, so it can't take part in an import cycle. Keep it
+    that way.
   - Exception: getopts error arms (§4.4), which print usage and don't need a
     stack trace.
 
@@ -519,11 +531,11 @@ if (( $# )); then
 elif [[ ! -t 0 ]]; then
   input="$(cat)"
 else
-  core::fail "input cannot be null." || return
+  os::throw "input cannot be null." || return
 fi
 readonly input
 
-[[ -n "${input}" ]] || { core::fail "input cannot be empty string." || return; }
+[[ -n "${input}" ]] || { os::throw "input cannot be empty string." || return; }
 ```
 
 - Test `(( $# ))` **before** `[[ ! -t 0 ]]`.
@@ -556,7 +568,8 @@ Google says to send errors to stderr. bashkit goes further and sends
 
 - Don't use bare `echo ... >&2` for diagnostics.
   - Exception: code that runs before the logger can be loaded (the
-    functions in `core/logger-utils.sh` and `core/boolean-utils.sh`).
+    functions in `os/exceptions.sh`, `os/logger.sh` and
+    `core/boolean-utils.sh`). Even there, report a failure with `os::throw`.
   - Exception: `local/bin/*` fallbacks for when the logger isn't loaded.
 - Log a variable's state with `log_debug "$(declare -p var)"`.
 - Log anything that may contain secret material with `log_sensitive`, never
@@ -566,9 +579,9 @@ Google says to send errors to stderr. bashkit goes further and sends
 - Turn off xtrace before a command whose expanded arguments are sensitive.
   - Use `core::with_xtrace_suppressed save <var>`, and restore it
     afterwards.
-- Report a failed contract check with `core::fail` (§4.5), which also prints
+- Report a failed contract check with `os::throw` (§4.5), which also prints
   the stack trace.
-  - `core::print_stack_trace` writes to stderr, so it is safe inside a
+  - `os::print_stack_trace` writes to stderr, so it is safe inside a
     function whose stdout is captured.
 
 ---
@@ -733,14 +746,14 @@ Don't disable SC2015 (§7.1). Fix the code instead.
 ### 9.4 Brace groups, not subshells
 
 Group with `{ ...; }`, never `( ... )`. A subshell swallows `return` and
-`exit` and throws away variable assignments. So `a || ( core::fail "x" ||
+`exit` and throws away variable assignments. So `a || ( os::throw "x" ||
 return )` does **not** return from the function.
 
 A short group fits on one line. Write the closing `;` before `}`, and put
 `||` at the start of a continuation line:
 
 ```bash
-[[ -f "${file}" ]] || { core::fail "file not found: ${file}" || return; }
+[[ -f "${file}" ]] || { os::throw "file not found: ${file}" || return; }
 
 core::is_option_arg_dup "${opt}" "${ignition}" \
   || { ignition::usage_serve; return 1; }
@@ -750,7 +763,7 @@ A longer group goes over several lines:
 
 ```bash
 [[ -n "${test_output:-}" ]] || {
-  core::fail "${yaml_file} - ${yaml_key} is empty string." \
+  os::throw "${yaml_file} - ${yaml_key} is empty string." \
     || return
 }
 ```
@@ -772,5 +785,6 @@ another reason. Don't copy their patterns.
 | Several files | Function comments missing `Globals:` or other sections | §4.1 |
 | `virsh/virsh-network.sh` (`virsh::net_define`) | Writes the network XML to a `mktemp` file with no stated reason. `virsh net-define <(printf ...)` may work instead; test it before changing | §4.7 |
 | `core/sha512sum-utils.sh` | Function comments list arguments as `*) input - ...` instead of `$@` | §4.1 |
-| `core/contract-utils.sh` (`core::fail`, `core::is_valid_var_name`) | No entry logging | §4.2 |
-| `kube/kubectl.sh` | `log_error` followed by a bare `core::fail` instead of `core::fail "<msg>"`; `core::fail ...; return` instead of `core::fail ... \|\| return` | §4.5 |
+| `core/contract-utils.sh` (`core::is_valid_var_name`) | No entry logging | §4.2 |
+| `kube/kubectl.sh` | A bare `os::throw` after `core::is_option_arg_dup`, which has already reported the error; `os::throw ...; return` instead of `os::throw ... \|\| return` | §4.5 |
+| `core/contract-utils.sh`, `ignition/{butane,serve}.sh`, `kube/kubectl.sh`, `openssl/cert-utils.sh`, `podman/podman-secret.sh`, `local/bin/{coreos-installer,envsubst}` | `os::throw` messages that start with `${FUNCNAME[0]}(...)` or `$(basename "${0}")`, repeating the caller's name that `os::throw` already adds | §4.5 |

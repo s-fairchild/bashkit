@@ -17,40 +17,6 @@ teardown() {
   common_teardown
 }
 
-#################
-### os::throw ###
-#################
-
-@test "fail: names its caller, prints the call stack, and returns 1" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-import core/contract-utils
-os::logger_init
-checked() { os::throw "input" "was bad" || return; }
-status=0
-checked || status=$?
-echo "status=${status}"
-CASE
-  assert_success
-  assert_output 'status=1'
-  assert_stderr_line '[ERROR] checked() - Exception: input was bad'
-  assert_stderr_line --partial 'Stack trace (most recent call first):'
-  assert_stderr_line --regexp 'at checked \(.*/case\.sh:[0-9]+\)$'
-}
-
-@test "fail: with no message, only the caller is named" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-import core/contract-utils
-os::logger_init
-checked() { os::throw || return; }
-checked || echo "status=$?"
-CASE
-  assert_success
-  assert_output 'status=1'
-  assert_stderr_line '[ERROR] checked() - Exception: '
-}
-
 ###############################
 ### core::require_operands ###
 ###############################

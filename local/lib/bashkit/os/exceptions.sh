@@ -1,8 +1,20 @@
 # shellcheck shell=bash
+#
+# Error reporting that works with or without bash-logger loaded: os::throw,
+# which reports a failure and returns non-zero, and os::print_stack_trace,
+# which it writes the report with. os::_logger_entry_resolve picks the
+# command a message is written with: bash-logger's log_<level> once it is
+# loaded, and a stderr fallback before that.
+#
+# os/bk-bootstrap.sh sources this file before anything else can be imported,
+# and os/logger.sh and core/boolean-utils.sh run before the logger is
+# loaded, so this file imports nothing and doesn't call the logging API
+# directly.
 
 # os::_echo_stderr(message...)
 #
-# What os::print_stack_trace writes with while bash-logger isn't loaded.
+# Private. The command os::_logger_entry_resolve returns while bash-logger
+# isn't loaded, for every level but `sensitive`.
 #
 # Globals:
 #   None.
@@ -18,7 +30,7 @@ os::_echo_stderr() {
 
 # os::_sensitive_noop(message...)
 #
-# Private. The command os::logger_entry_resolve returns for the `sensitive`
+# Private. The command os::_logger_entry_resolve returns for the `sensitive`
 # level while bash-logger isn't loaded. Sensitive values must never reach
 # the console through the stderr fallback, so it discards the message.
 #

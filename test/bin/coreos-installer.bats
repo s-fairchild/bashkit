@@ -79,6 +79,31 @@ teardown() {
   assert_stderr_line --partial 'core::coreos-installer(-s) operand is required.'
 }
 
+# errexit is off for a call on the left of ||, so only the function's own
+# returns keep podman from running.
+@test "coreos-installer: sourced, a bad option returns before podman runs" {
+  stub podman
+
+  case_run <<'CASE'
+. "${TEST_BOOTSTRAP}"
+. "${REPO_ROOT}/local/bin/coreos-installer"
+os::logger_init
+statuses=()
+for opt in -z -s; do
+  status=0
+  core::coreos-installer "${opt}" || status=$?
+  statuses+=("${status}")
+done
+echo "${statuses[*]}"
+CASE
+  assert_success
+  assert_output '1 1'
+  assert_stderr_line --partial 'core::coreos-installer(-z) option is unknown.'
+  assert_stderr_line --partial 'core::coreos-installer(-s) operand is required.'
+
+  unstub podman
+}
+
 @test "coreos-installer: sourced, it defines core::coreos-installer and runs nothing" {
   stub podman
 

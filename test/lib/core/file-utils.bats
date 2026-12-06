@@ -18,9 +18,7 @@ load '../../test_helper'
 
 setup() {
   common_setup
-  # core/contract-utils too: file-utils.sh calls core::fail without importing
-  # it (see "loads what it calls" below).
-  bashkit_imports core/contract-utils core/file-utils
+  bashkit_imports core/file-utils
   printf 'line one\nline two\n\n\n' > "${TEST_DIR}/text.txt"
   : > "${TEST_DIR}/empty.txt"
 }
@@ -30,14 +28,14 @@ teardown() {
 }
 
 @test "file-utils: loads what it calls" {
-  skip "known bug: it calls core::fail but imports only core/logger-utils, not core/contract-utils"
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
 import core/file-utils
-declare -F core::fail
+declare -F os::throw core::with_xtrace_suppressed os::logger_init
 CASE
   assert_success
-  assert_output 'core::fail'
+  assert_output "$(printf '%s\n' \
+    os::throw core::with_xtrace_suppressed os::logger_init)"
 }
 
 ################################

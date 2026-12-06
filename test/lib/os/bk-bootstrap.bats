@@ -2,7 +2,8 @@
 #
 # Tests for local/lib/bashkit/os/bk-bootstrap.sh: the bootstrap itself,
 # `import` and the `source`/`.` aliases, os::file_get_absolute_path,
-# os::throw, os::source_http, and loading the real bashkit packages.
+# os::source_http, and loading the real bashkit packages. os::throw, which
+# the bootstrap sources from os/exceptions.sh, is tested in exceptions.bats.
 #
 # Nothing here uses the network. os::source_http is tested against stand-ins
 # for curl and wget that serve files from ${TEST_WORK}/www and log how they
@@ -910,96 +911,6 @@ echo "with a symlink: $(wc -l < "${log}")"
 CASE
   assert_success
   assert_output "$(printf '%s\n' 'without a symlink: 0' 'with a symlink: 1')"
-}
-
-###########################################
-### os::throw and os::print_stack_trace ###
-###########################################
-
-@test "throw: names its caller and prints the call stack" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-set +e
-outer() { inner; }
-inner() { os::throw "something broke" "badly"; }
-outer 2> err
-echo "status=$?"
-sed -n 1,2p err
-sed -n 's/^  at \([^ ]*\) .*/\1/p' err | xargs
-CASE
-  assert_success
-  assert_output "$(printf '%s\n' 'status=1' \
-    'inner() - Exception: something broke badly' \
-    'Stack trace (most recent call first):' \
-    'os::throw inner outer main')"
-}
-
-@test "throw: the frames name the file and line of each call" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-set +e
-fails() { os::throw "x"; }
-fails 2> err
-grep -qE "^  at fails \(${BASH_SOURCE[0]}:[0-9]+\)$" err && echo yes
-CASE
-  assert_success
-  assert_output 'yes'
-}
-
-@test "throw: r sets the status, and can never make it 0" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-set +e
-exec 2> /dev/null
-statuses=()
-r=2 os::throw x; statuses+=("$?")
-r=255 os::throw x; statuses+=("$?")
-r=256 os::throw x; statuses+=("$?")
-r=0 os::throw x; statuses+=("$?")
-r=abc os::throw x; statuses+=("$?")
-r='1; echo injected' os::throw x; statuses+=("$?")
-os::throw x; statuses+=("$?")
-# a variable of the calling script that happens to be named r
-r=0
-os::throw x; statuses+=("$?")
-echo "${statuses[*]}"
-CASE
-  assert_success
-  assert_output '2 255 1 1 1 1 1 1'
-}
-
-@test "throw: writes through log_error once a logger is loaded" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-set +e
-log_error() { echo "LOGGED: $1" 1>&2; }
-# pipefail is on, and os::throw returns 1
-os::throw "via the logger" 2>&1 | sed -n 1p || true
-CASE
-  assert_success
-  assert_output 'LOGGED: main() - Exception: via the logger'
-}
-
-# kcov's PS4 expands ${BASH_SOURCE}, which is empty at the top level of
-# `bash -c`, and the bootstrap's nounset turns that into an error. The empty
-# BASH_ENV keeps kcov out of this one shell under `make coverage`.
-@test "throw: at the top level of bash -c, where it has no caller" {
-  case_run <<'CASE'
-BASH_ENV='' bash -c '. "${TEST_BOOTSTRAP}"; os::throw "no caller" 2>&1 | sed -n 1p || true'
-CASE
-  assert_success
-  assert_output 'main() - Exception: no caller'
-}
-
-@test "stack trace: without a message, and returns 0" {
-  case_run <<'CASE'
-. "${TEST_BOOTSTRAP}"
-show() { os::print_stack_trace; }
-show 2> err
-echo "status=$? first=$(sed -n 1p err) frames=$(grep -c '^  at ' err)"
-CASE
-  assert_success
-  assert_output 'status=0 first=Stack trace (most recent call first): frames=2'
 }
 
 #######################

@@ -70,7 +70,7 @@ shellcheck hack/vendor/bashkit/local/bin/* hack/vendor/bashkit/local/lib/bashkit
 
 ### No SC1091 is expected
 
-`core/logger-utils.sh` is the only file that sources the external logging library. Which copy it
+`os/logger.sh` is the only file that sources the external logging library. Which copy it
 finds depends on where bash-logger is installed, so its `# shellcheck source=` directive points at
 `/dev/null`, and lint needs no submodule checked out. Every `SC1091` is a real finding: usually a
 `# shellcheck source=` directive whose path, relative to the file it is in, doesn't exist.

@@ -35,7 +35,7 @@ test: ## Run the bats suites in test/ in parallel (needs the test/vendor/* and v
 		${test_jobs} \
 		--no-parallelize-across-files \
 		--recursive ${test_dirs} \
-		--show-output-of-passing-tests \
+		--show-output-of-passing-tests
 
 # Through test/coverage.sh, which keeps kcov from tracing bats itself and
 # losing most of the run; its header explains why.

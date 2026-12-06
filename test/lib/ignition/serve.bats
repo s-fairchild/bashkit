@@ -81,7 +81,7 @@ CASE
 }
 
 @test "serve: a repeated option prints the usage" {
-  skip "known bug: it calls core::fail ignition::usage_serve, which logs the name instead of running it"
+  skip "known bug: it calls os::throw ignition::usage_serve, which logs the name instead of running it"
   bashkit_run ignition::serve -c one -c two -k key
   assert_failure 1
   assert_stderr_line --partial 'Usage: serve -c ssl_cert -k ssl_key'

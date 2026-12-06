@@ -69,14 +69,6 @@ core::envsubst() {
   }
   _log_entry_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
 
-  _log_entry_error() {
-    local msg="${1:-}"
-    if declare -f log_error >/dev/null 2>&1; then
-      log_error "${msg}"
-    else
-      echo "${msg}" 1>&2
-    fi
-  }
   _log_entry_sensitive() {
     if declare -f log_sensitive >/dev/null 2>&1; then
       log_sensitive "$*"
@@ -94,12 +86,11 @@ core::envsubst() {
       h) core::usage_envsubst; return 0;;
       :)
         core::usage_envsubst
-        os::throw "${FUNCNAME[0]}(-${OPTARG}) operand is required."
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) operand is required." || return
         ;;
       ?)
         core::usage_envsubst
-        _log_entry_error
-        os::throw "${FUNCNAME[0]}(-${OPTARG}) option is unknown."
+        os::throw "${FUNCNAME[0]}(-${OPTARG}) option is unknown." || return
         ;;
     esac
   done
@@ -134,7 +125,7 @@ core::envsubst() {
     identifier="$(cut -d '=' -f 1 <<< "${e}")"
 
     if ! core::is_valid_var_name "${identifier}"; then
-      os::throw "Variable name identifier is invalid: ${identifier}"
+      os::throw "Variable name identifier is invalid: ${identifier}" || return
     fi
 
     value="$(cut -d '=' -f 2 <<< "${e}")"

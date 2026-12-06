@@ -76,6 +76,33 @@ teardown() {
   assert_stderr_line --partial 'core::envsubst(-e) operand is required.'
 }
 
+# errexit is off for a call on the left of ||, so only the function's own
+# returns keep podman from running.
+@test "envsubst: sourced, a bad option or variable name returns before podman runs" {
+  stub podman
+
+  case_run <<'CASE'
+. "${TEST_BOOTSTRAP}"
+. "${REPO_ROOT}/local/bin/envsubst"
+os::logger_init
+statuses=()
+for args in '-z' '-e' '-e 1BAD=x'; do
+  status=0
+  # shellcheck disable=SC2086  # split into options on purpose
+  core::envsubst ${args} || status=$?
+  statuses+=("${status}")
+done
+echo "${statuses[*]}"
+CASE
+  assert_success
+  assert_output '1 1 1'
+  assert_stderr_line --partial 'core::envsubst(-z) option is unknown.'
+  assert_stderr_line --partial 'core::envsubst(-e) operand is required.'
+  assert_stderr_line --partial 'Variable name identifier is invalid: 1BAD'
+
+  unstub podman
+}
+
 @test "envsubst: sourced, it defines core::envsubst and runs nothing" {
   stub podman
 

@@ -2,7 +2,8 @@
 #
 # Bootstraps a script that uses bashkit: turns on strict shell options and
 # defines `import`, which loads library files and whole packages by name,
-# each at most once.
+# each at most once. It also sources os/exceptions.sh, so os::throw and
+# os::print_stack_trace work from the start.
 #
 #   . "<bashkit>/local/lib/bashkit/os/bk-bootstrap.sh"
 #   import core/contract-utils virsh   # from bashkit's library
@@ -83,11 +84,18 @@ declare -g __bk__fd_path
 __bk__fd_path="$(dirname <(echo))"
 declare -gi __bk__fd_length=$(( ${#__bk__fd_path} + 1 ))
 
-#########################
-### LOGGING FUNCTIONS ###
-#########################
+###########################
+### EXCEPTION FUNCTIONS ###
+###########################
 
-source "${BASH_SOURCE[0]%/*}/exceptions.sh"
+# os::throw and os::print_stack_trace, which the functions below report
+# their errors with. Sourced before `import` exists, so it isn't recorded as
+# imported, and the first `import os/exceptions` loads it again. That is
+# harmless (docs/STYLEGUIDE.md §2.1). ${__bk__lib_path} and not
+# ${BASH_SOURCE[0]%/*}, for the reason given above.
+#
+# shellcheck source=exceptions.sh
+. "${__bk__lib_path}/exceptions.sh"
 
 ###########################
 ### BOOTSTRAP FUNCTIONS ###

@@ -1,11 +1,14 @@
 # shellcheck shell=bash
 #
 # Argument/operand validation and getopts helpers shared across bashkit and
-# its consumers: core::fail, core::require_operands, core::require_pipestatus,
+# its consumers: core::require_operands, core::require_pipestatus,
 # core::require_nameref, core::is_nameref_valid, core::is_option_arg_dup,
-# core::with_xtrace_suppressed, and core::is_valid_var_name.
-# core::print_stack_trace lives in logger-utils.sh, which this file sources,
-# so it works before the logger is loaded.
+# core::with_xtrace_suppressed, and core::is_valid_var_name. They report a
+# failed check with os::throw (os/exceptions.sh).
+#
+# os/logger.sh brings in os/exceptions.sh and also defines os::logger_init,
+# so a script that imports this file can start the logger without importing
+# os/logger.sh itself.
 
 # shellcheck source=../os/logger.sh
 . /dev/null
@@ -21,7 +24,7 @@ import os/logger.sh
 # `return` here only unwinds core::require_operands itself, not its caller --
 # the caller must check the exit status and return on its own behalf. Use a
 # bare `|| return` (not `|| return 1`) so the caller propagates whatever
-# status core::fail produced rather than hardcoding it:
+# status os::throw produced rather than hardcoding it:
 #
 #   my_fn() {
 #     core::require_operands 3 "$@" || return
@@ -159,7 +162,7 @@ core::is_nameref_valid() {
 # variable's current (pre-assignment) value as <current_value> -- a
 # non-empty value there means the flag was already seen once. If so, fails
 # with "-<opt> <current_value> option can only be specified once." (see
-# core::fail); otherwise it does nothing.
+# os::throw); otherwise it does nothing.
 #
 # Globals:
 #   None.

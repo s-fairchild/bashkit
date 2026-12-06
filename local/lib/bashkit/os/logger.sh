@@ -2,16 +2,15 @@
 #
 # Locates, sources, and initializes the external bash-logger library
 # (bash-logger/logging.sh) for bashkit libraries and wrappers through
-# os::logger_init, using the private helpers os::_logger_source and
-# os::_logger_config_path. Also holds os::logger_resolve,
-# os::print_stack_trace, and os::_log_entry_debug, which must work before
-# the logger is loaded.
+# os::logger_init, using the private helpers os::_logger_source,
+# os::_logger_config_path, and os::_logger_log_file_path.
 #
-# Everything here may run before the logger exists, so errors go to stderr
-# via `echo` rather than the logging API. The only dependency is
-# boolean-utils.sh (os::logger_init reads BASHKIT_VERBOSE and
-# BASHKIT_QUIET with it), which follows the same rule. Don't add others,
-# since contract-utils.sh imports this file.
+# Everything here runs before the logger exists, so nothing here calls the
+# logging API or logs an entry line. Errors are reported with os::throw
+# (os/exceptions.sh), which writes to stderr until bash-logger is loaded.
+# The only other dependency is core/boolean-utils.sh (os::logger_init reads
+# BASHKIT_VERBOSE and BASHKIT_QUIET with it), which follows the same rule.
+# Don't add others, since core/contract-utils.sh imports this file.
 
 # shellcheck source=exceptions.sh
 . /dev/null
@@ -49,7 +48,7 @@ os::_logger_source() {
   declare -f init_logger >/dev/null 2>&1 && return 0
 
   # In the order listed above. The first two are relative to this file
-  # (<bashkit>/local/lib/bashkit/core/); inside a function, BASH_SOURCE[0]
+  # (<bashkit>/local/lib/bashkit/os/); inside a function, BASH_SOURCE[0]
   # is the file the function was defined in.
   local -ra lib_paths=(
     # bashkit's own submodule: <bashkit>/vendor/bash-logger/
@@ -77,13 +76,15 @@ os::_logger_source() {
     fi
   done
 
-  # The logger isn't available, so os::fail can't be used here.
-  {
-    echo "${FUNCNAME[0]}(): bash-logger/logging.sh not found. Searched:"
-    printf '  %s\n' "${lib_paths[@]}"
-    echo "For the vendored copy, run: git submodule update --init --recursive"
-  } >&2
-  os::throw
+  # One message, so that the paths and the stack trace are written as one
+  # block. The logger isn't loaded, so os::throw writes it to stderr.
+  local msg
+  printf -v msg '%s\n' \
+    "bash-logger/logging.sh not found. Searched:" \
+    "${lib_paths[@]/#/  }" \
+    "For the vendored copy, run: git submodule update --init --recursive"
+  readonly msg
+  os::throw "${msg%$'\n'}" || return
 }
 
 # os::_logger_env_is_valid(name)
@@ -160,11 +161,12 @@ os::_logger_config_path() {
       return 0
     fi
 
-    os::throw "${FUNCNAME[0]}(): BASHKIT_LOG_CONFIG is not a readable file: ${explicit_config}"
+    os::throw "BASHKIT_LOG_CONFIG is not a readable file: ${explicit_config}" \
+      || return
   fi
 
   # In the order listed above. The two after BASHKIT_LOG_CONFIG_DIR are
-  # relative to this file (<bashkit>/local/lib/bashkit/core/), so a checkout
+  # relative to this file (<bashkit>/local/lib/bashkit/os/), so a checkout
   # or vendored copy uses its own configs. Installed copies have neither and
   # fall through to the user and system directories.
   local -a config_dirs=()
@@ -188,7 +190,8 @@ os::_logger_config_path() {
   if [[ -n "${_env}" ]]; then
     # So that BASHKIT_ENV can't point outside the config dirs.
     if ! os::_logger_env_is_valid "${_env}"; then
-      os::throw "${FUNCNAME[0]}(): BASHKIT_ENV is not a valid environment name: ${_env}"
+      os::throw "BASHKIT_ENV is not a valid environment name: ${_env}" \
+        || return
     fi
     conf="logging-${_env}.conf"
   fi
@@ -204,12 +207,14 @@ os::_logger_config_path() {
   done
 
   if [[ -n "${_env}" ]]; then
-    {
-      echo "${FUNCNAME[0]}(): BASHKIT_ENV=${_env}: ${conf} not found. Searched:"
-      printf '  %s\n' "${config_dirs[@]}"
-    } >&2
-
-    os::throw
+    # One message, so that the directories and the stack trace are written
+    # as one block.
+    local msg
+    printf -v msg '%s\n' \
+      "BASHKIT_ENV=${_env}: ${conf} not found. Searched:" \
+      "${config_dirs[@]/#/  }"
+    readonly msg
+    os::throw "${msg%$'\n'}" || return
   fi
 }
 
@@ -256,7 +261,8 @@ os::_logger_log_file_path() {
 
   local -r _env="${BASHKIT_ENV:-}"
   if [[ -n "${_env}" ]] && ! os::_logger_env_is_valid "${_env}"; then
-    os::throw "${FUNCNAME[0]}(): BASHKIT_ENV is not a valid environment name: ${_env}"
+    os::throw "BASHKIT_ENV is not a valid environment name: ${_env}" \
+      || return
   fi
 
   printf '%s\n' "${dir%/}/${_env:-bashkit}.log"
@@ -317,6 +323,12 @@ os::_logger_log_file_path() {
 #   os::_logger_config_path, os::_logger_log_file_path,
 #   os::_logger_source, or `init_logger`.
 os::logger_init() {
+  # A logger that is already loaded keeps its own setup, so the first call
+  # configures it and every later call does nothing.
+  if declare -f init_logger >/dev/null 2>&1; then
+    return 0
+  fi
+
   unset LOG_FILE USE_COLORS LOG_FORMAT \
     CURRENT_LOG_LEVEL LOG_STDERR_LEVEL \
     SCRIPT_NAME USE_JOURNAL
@@ -332,7 +344,8 @@ os::logger_init() {
   core::bool_is_valid "${quiet}" || invalid+=" BASHKIT_QUIET=${quiet}"
   readonly invalid
   if [[ -n "${invalid}" ]]; then
-    os::throw "${FUNCNAME[0]}(): expected true/false, yes/no, on/off, or 1/0: ${invalid# }"
+    os::throw "expected true/false, yes/no, on/off, or 1/0: ${invalid# }" \
+      || return
   fi
 
   # Reports its own errors, with a stack trace.

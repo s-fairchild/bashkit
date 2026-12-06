@@ -10,7 +10,9 @@ load '../../test_helper'
 
 setup() {
   common_setup
-  bashkit_imports core/boolean-utils
+  # boolean-utils.sh imports only os/exceptions.sh, and bashkit_run starts
+  # the logger.
+  bashkit_imports os/logger core/boolean-utils
 }
 
 teardown() {
@@ -92,7 +94,9 @@ echo "status=${status} init_logger=$(declare -F init_logger || echo undefined)"
 CASE
   assert_success
   assert_output 'status=5 init_logger=undefined'
-  assert_stderr_line --partial "core::bool_is_true(): '' is not a boolean."
+  assert_stderr_line \
+    "core::bool_is_true() - Exception: '' is not a boolean. Expected true/false, yes/no, on/off, or 1/0."
+  assert_stderr_line --partial 'Stack trace (most recent call first):'
 }
 
 @test "constants: the spellings and the invalid status" {
