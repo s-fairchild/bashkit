@@ -67,9 +67,9 @@ teardown() {
   assert_file_contains "${TEST_DIR}/create.stdin" '^top secret$'
   local -r args="${TEST_DIR}/create.args"
   assert_file_contains "${args}" '^--label=remote.origin.url=git@example.invalid:me/repo.git$'
-  assert_file_contains "${args}" '^--label=generated-by-file=case.sh$'
-  assert_file_contains "${args}" '^--label=generated-by-sourced-file=.*/podman/podman-secret.sh$'
-  assert_file_contains "${args}" '^--label=generated-by-function=podman::secret_create_replace_from_stdin()$'
+  assert_file_contains "${args}" '^--label=generated-by=case.sh$'
+  assert_file_contains "${args}" '^--label=secret-created-by-sourced-file=.*/podman/podman-secret.sh$'
+  assert_file_contains "${args}" '^--label=secret-created-by-function=podman::secret_create_replace_from_stdin()$'
   assert_file_contains "${args}" '^--label=env=prod$'
   assert_file_contains "${args}" '^--label=type=ssl$'
   # The name, then "-" for stdin, last.
@@ -177,8 +177,9 @@ podman::secret_create_from_file -l env=prod files
 CASE
   assert_success
   local -r args="${TEST_DIR}/create.args"
-  assert_file_contains "${args}" "^--label=filepath=${TEST_DIR}/a.key$"
-  assert_file_contains "${args}" '^--label=generated-by-function=podman::secret_create_from_file()$'
+  assert_file_contains "${args}" '^--label=generated-by=case.sh$'
+  assert_file_contains "${args}" '^--label=secret-created-by-sourced-file=.*/podman/podman-secret.sh$'
+  assert_file_contains "${args}" '^--label=secret-created-by-function=podman::secret_create_from_file()$'
   assert_file_contains "${args}" '^--label=env=prod$'
   run tail -n 2 "${args}"
   assert_output "$(printf '%s\n' a.key "${TEST_DIR}/a.key")"

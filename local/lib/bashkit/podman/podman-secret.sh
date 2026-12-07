@@ -280,11 +280,12 @@ podman::secret_create_from_file() {
       continue
     fi
 
+    # TODO create a new function for adding these labels to reduce duplication.
+    # This same code block has been repeated.
     local -a labels=(
-      "--label=generated-by-file=$(basename "$0")"
-      "--label=generated-by-sourced-file=${BASH_SOURCE[0]}"
-      "--label=generated-by-function=${FUNCNAME[0]}()"
-      "--label=filepath=${f}"
+      "--label=generated-by=$(basename "$0")"
+      "--label=secret-created-by-sourced-file=${BASH_SOURCE[0]}"
+      "--label=secret-created-by-function=${FUNCNAME[0]}()"
     )
 
     local l
