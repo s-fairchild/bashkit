@@ -132,10 +132,12 @@ CASE
 @test "throw: import os/exceptions loads it again without changing it" {
   case_run <<'CASE'
 . "${TEST_BOOTSTRAP}"
-before="$(declare -f os::throw os::print_stack_trace)"
+# Compared as files: xtrace prints a [[ ]] test's operands without quoting,
+# and kcov prints every line of them but the first as output.
+declare -f os::throw os::print_stack_trace > "${TEST_CASE_DIR}/before"
 import os/exceptions
-after="$(declare -f os::throw os::print_stack_trace)"
-[[ "${before}" == "${after}" ]] && echo "unchanged"
+declare -f os::throw os::print_stack_trace > "${TEST_CASE_DIR}/after"
+cmp -s "${TEST_CASE_DIR}/before" "${TEST_CASE_DIR}/after" && echo "unchanged"
 echo "${__bk_imported_files[*]##*/}"
 CASE
   assert_success

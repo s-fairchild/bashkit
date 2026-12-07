@@ -57,19 +57,21 @@ import array core ignition k3s kube openssl podman virsh
 # command, so they are left out.
 snapshot() {
   { declare -p; declare -f; } 2>/dev/null \\
-    | grep -vE '^declare (-[a-zA-Z-]+ )?(BASH_[A-Z_]*|FUNCNAME|PIPESTATUS|_|RANDOM|SECONDS|SRANDOM|EPOCH[A-Z]*|LINENO|__bk__resolved_path|__bk__dir_cache|file|before|after)='
+    | grep -vE '^declare (-[a-zA-Z-]+ )?(BASH_[A-Z_]*|FUNCNAME|PIPESTATUS|_|RANDOM|SECONDS|SRANDOM|EPOCH[A-Z]*|LINENO|__bk__resolved_path|__bk__dir_cache|file)='
 }
 
-before="\$(snapshot)"
+# Compared as files: xtrace would print the snapshots, without quoting in a
+# [[ ]] test, and kcov prints such lines as output under make coverage.
+snapshot > "\${TEST_CASE_DIR}/before"
 for file in ${files[*]}; do
   builtin source "\${file}"
 done
-after="\$(snapshot)"
+snapshot > "\${TEST_CASE_DIR}/after"
 
-if [[ "\${before}" == "\${after}" ]]; then
+if cmp -s "\${TEST_CASE_DIR}/before" "\${TEST_CASE_DIR}/after"; then
   echo "unchanged"
 else
-  diff <(printf '%s\n' "\${before}") <(printf '%s\n' "\${after}") >&2
+  diff "\${TEST_CASE_DIR}/before" "\${TEST_CASE_DIR}/after" >&2
 fi
 CASE
   assert_success

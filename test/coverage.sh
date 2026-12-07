@@ -13,8 +13,19 @@
 # the file and line from each trace line. kcov 43 also keeps count of single
 # quotes from one trace line to the next, and the quoting bash uses for some
 # strings throws that count off. kcov then drops every line that follows,
-# until another one throws the count back. bats traced as well writes so
-# much of that kind of quoting that most of a run would be lost.
+# until another one throws the count back. Every traced process writes to
+# the same pipe, so one case can cost the coverage of the cases after it.
+# bats traced as well writes so much of that kind of quoting that most of a
+# run would be lost.
+#
+# Two kinds of trace line throw the count off: an ANSI-C quoted value with
+# an escaped quote ($'...\'...'), which bash uses for a value that has a
+# newline and a quote; and a [[ ]] test, whose operands xtrace prints without
+# quoting, on a value with a quote. A [[ ]] test on a value with a newline
+# has a second effect: kcov 43 prints every line of it after the first as
+# the run's own output. So a case compares multi-line text as files, not
+# with [[ ]]. kcov's master branch, after 43, fixes the $'...' quoting and
+# no longer prints those lines.
 #
 # So bats runs without the helper, which is kept in
 # BASHKIT_TEST_KCOV_BASH_ENV. test_helper.bash's _case_exec passes it back as

@@ -85,7 +85,7 @@ teardown() {
   assert_stderr_line --index 1 \
     "[ERROR] Stack trace (most recent call first):"
   assert_stderr_line --index 2 \
-    "[ERROR]   at os::throw (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/os/exceptions.sh:165)"
+    "[ERROR]   at os::throw (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/os/exceptions.sh:168)"
   assert_stderr_line --index 3 \
     "[ERROR]   at ignition::butane (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/ignition/butane.sh:96)"
   assert_stderr_line --index 4 \

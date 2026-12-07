@@ -131,7 +131,10 @@ os::print_stack_trace() {
 
   # Not printf/echo: bash's builtins flush at every newline, which would be
   # one write per line again. `cat` copies the here-string in one write.
-  if [[ -n "${report}" ]]; then
+  # The length, not [[ -n ]]: xtrace prints a [[ ]] test's operands without
+  # quoting, so every line of the report after the first would reach the
+  # trace as a line of its own, which kcov prints as output.
+  if (( ${#report} > 0 )); then
     cat >&2 <<<"${report}"
   fi
 
