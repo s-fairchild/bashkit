@@ -1,4 +1,4 @@
-# shellcheck shell=bash
+#!/bin/bash
 #
 # Standalone wrapper executable that runs envsubst in a container
 # (docker.io/steve51516/envsubst:latest), forwarding options via getopts and

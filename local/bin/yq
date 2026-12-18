@@ -27,6 +27,9 @@ core::yq() {
   # 1>&2: this function's stdout is its return channel (the containerized
   # yq's output), captured via `$(...)` by every caller -- any console-level
   # log write on stdout here would corrupt it.
+  #
+  # TODO wrap this function check (and the others) in a helper to reduce duplication.
+  # Similar to (or make use of) os::_logger_entry_resolve
   if declare -f log_debug >/dev/null 2>&1; then
     log_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))" 1>&2
   fi
@@ -45,15 +48,38 @@ core::yq() {
     podman_run_options+=("--log-level=${BASHKIT_PODMAN_LOG_LEVEL}")
   fi
 
+  # TODO remove this as a default option.
+  # The caller should specify this when needed.
   local -a yq_default_options=(
     "--exit-status=1"
   )
 
-  podman run \
-    "${podman_run_options[@]}" \
+  local -ar _cmd=(
+    "podman"
+    "run"
+    "${podman_run_options[@]}"
     "${__BASHKIT_LIB_YQ_CONTAINER_IMAGE}" \
-    "${yq_default_options[@]}" \
+    "${yq_default_options[@]}"
     "$@"
+  )
+  if declare -f log_sensitive >/dev/null 2>&1; then
+    log_sensitive "${_cmd[*]@Q}"
+  fi
+
+  local -a _cmd_output
+  if ! _cmd_output="$("${_cmd[@]}")"; then
+    if declare -f os::throw >/dev/null 2>&1; then
+      os::throw "${_cmd_output[*]}" || return
+    elif declare -f log_error; then
+      log_error "${_cmd_output[*]}"
+      return 1
+    else
+      echo "${_cmd_output}"
+      return 1
+    fi
+  fi
+
+  printf "%s" "${_cmd_output[*]}"
 }
 
 # Run as a script, nothing has loaded the bootstrap yet, and the files below
