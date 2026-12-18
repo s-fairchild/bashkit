@@ -26,8 +26,9 @@ The `.bats` files carry one file-wide `# shellcheck disable=SC2312` with its rea
 | ---------- | ------------------------------------------------- | ------------------------------------------ |
 | ShellCheck | Shell syntax, quoting, portability, common bugs, plus the optional checks that enforce parts of `docs/STYLEGUIDE.md` | `.shellcheckrc` (repo root) |
 
-`.shellcheckrc` sets `external-sources=true source-path=SCRIPTDIR check-sourced=true` and
-enables these optional checks:
+`.shellcheckrc` sets `external-sources=true`, three `source-path` entries that reach the
+library root (`local/lib/bashkit/`) and `local/` from `local/lib/bashkit/<dir>/` and from
+`local/bin/` (STYLEGUIDE §2.2), and enables these optional checks:
 
 | Check | Code | Style rule |
 | --- | --- | --- |
@@ -73,7 +74,12 @@ shellcheck hack/vendor/bashkit/local/bin/* hack/vendor/bashkit/local/lib/bashkit
 `os/logger.sh` is the only file that sources the external logging library. Which copy it
 finds depends on where bash-logger is installed, so its `# shellcheck source=` directive points at
 `/dev/null`, and lint needs no submodule checked out. Every `SC1091` is a real finding: usually a
-`# shellcheck source=` directive whose path, relative to the file it is in, doesn't exist.
+`# shellcheck source=` directive written relative to the file it is in, instead of as a library
+file's path under `local/lib/bashkit/` or a wrapper's path under `local/` (STYLEGUIDE §2.2).
+
+A consumer's own script that sources bashkit is linted with the consumer's `.shellcheckrc`, and
+so are the bashkit files ShellCheck follows from it. That rc needs `source-path` entries for
+both roots, relative to the consumer's scripts, or those directives don't resolve there.
 
 ### Confirm it actually behaves, not just parses
 
@@ -126,4 +132,4 @@ Common in this repo:
 | SC2015 | `a && b \|\| c` used as if-then-else    | Rewrite as `if`/`else`, or brace the chain (STYLEGUIDE §9). Don't disable |
 | SC1072/SC1073 | Malformed `# shellcheck` directive, usually `-- reason` | Put the reason after a second `#` (STYLEGUIDE §7.1) |
 | SC2312 | `$(...)` or pipeline whose failure is masked | Split the command out and check its status, or append `\|\| true` with a comment explaining why (STYLEGUIDE §4.6) |
-| SC1091 | Can't follow a sourced file                  | Not expected (see above). Check that the `# shellcheck source=` directive's path, relative to the file it is in, exists (STYLEGUIDE §2.2) |
+| SC1091 | Can't follow a sourced file                  | Not expected (see above). Check that the `# shellcheck source=` directive names a library file by its path under `local/lib/bashkit/`, or a wrapper by its path under `local/` (STYLEGUIDE §2.2) |

@@ -2,7 +2,7 @@
 #
 # shellcheck shell=bash
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
 

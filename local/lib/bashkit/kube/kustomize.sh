@@ -4,10 +4,10 @@
 # stdout, and kube::kustomize_build_apply applies the result with
 # kube::kubectl_apply.
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
-# shellcheck source=kubectl.sh
+# shellcheck source=kube/kubectl.sh
 . /dev/null
 import kube/kubectl.sh
 

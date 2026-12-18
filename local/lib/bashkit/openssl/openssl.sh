@@ -2,6 +2,6 @@
 #
 # Umbrella loader for bashkit/local/lib/bashkit/openssl library files.
 
-# shellcheck source=cert-utils.sh
+# shellcheck source=openssl/cert-utils.sh
 . /dev/null
 import openssl/cert-utils.sh

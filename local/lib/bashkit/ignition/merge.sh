@@ -4,19 +4,19 @@
 # containerized butane, inlines subordinate .ignition.config.merge[] entries with verification
 # hashes, and loads secrets/env files consumed by that pipeline.
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
-# shellcheck source=butane.sh
+# shellcheck source=ignition/butane.sh
 . /dev/null
 import ignition/butane.sh
-# shellcheck source=../core/sha512sum-utils.sh
+# shellcheck source=core/sha512sum-utils.sh
 . /dev/null
 import core/sha512sum-utils.sh
-# shellcheck source=../../../bin/yq
+# shellcheck source=bin/yq
 . /dev/null
 import ../../../bin/yq
-# shellcheck source=../array/constants.sh
+# shellcheck source=array/constants.sh
 . /dev/null
 import array/constants.sh
 

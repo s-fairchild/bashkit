@@ -5,11 +5,11 @@
 # kube::kubectl_file_op. Each logs the command it runs and passes kubectl's
 # output on through the logger.
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
 
-# shellcheck source=../os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

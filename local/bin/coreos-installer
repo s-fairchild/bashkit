@@ -137,14 +137,14 @@ core::coreos-installer() {
 # Run as a script, nothing has loaded the bootstrap yet, and the files below
 # need its `import`. Sourced, the caller has loaded it already.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-  # shellcheck source=../lib/bashkit/os/bk-bootstrap.sh
+  # shellcheck source=os/bk-bootstrap.sh
   . "${BASH_SOURCE[0]%/*}/../lib/bashkit/os/bk-bootstrap.sh"
 fi
 
-# shellcheck source=../lib/bashkit/os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
-# shellcheck source=../lib/bashkit/core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
 

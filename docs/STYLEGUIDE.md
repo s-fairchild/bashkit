@@ -159,17 +159,32 @@ record.
     file imports it: `import core/contract-utils.sh`.
   - Name a wrapper relative to the importing file: `import ../../../bin/yq`
     from `core/`.
-- ShellCheck can't follow `import`. Put a `# shellcheck source=` directive,
-  relative to the importing file, on a `. /dev/null` line right above each
-  import:
+- ShellCheck can't follow `import`. Put a `# shellcheck source=` directive
+  on a `. /dev/null` line right above each import:
 
   ```bash
-  # shellcheck source=../core/contract-utils.sh
+  # shellcheck source=core/contract-utils.sh
   . /dev/null
   import core/contract-utils.sh
   ```
 
   - `. /dev/null` does nothing. It is only there for the directive.
+  - A directive names a file the same way from every file. A library file
+    is its path under `local/lib/bashkit/`, the name `import` takes
+    (`core/contract-utils.sh`). A wrapper is its path under `local/`
+    (`bin/yq`), even though its `import` is relative
+    (`import ../../../bin/yq`).
+  - Never write a directive relative to the file it is in. ShellCheck
+    resolves every directive against the `source-path` entries of the file
+    it was started on, also inside the files it follows. So a relative
+    directive only resolves when its own file is the one being linted, and
+    a consumer's lint can't follow it.
+  - `.shellcheckrc` has the `source-path` entries that reach both roots from
+    `local/lib/bashkit/<dir>/` and from `local/bin/`. A consumer that lints
+    its own scripts needs the two roots in its rc too, relative to its
+    scripts. forge, for example, has
+    `source-path=SCRIPTDIR/../vendor/bashkit/local/lib/bashkit` and
+    `source-path=SCRIPTDIR/../vendor/bashkit/local`.
 - Avoid files that import each other. Linted from another directory,
   ShellCheck doesn't recognize the cycle as recursion: it follows it 100
   levels deep and runs out of memory, and `make lint` never finishes.
@@ -186,7 +201,8 @@ record.
   - Once the bootstrap is loaded, both are aliases for `os::import_one` in
     every file parsed afterwards (see its header).
 - A `.`/`source` line whose path isn't static needs a
-  `# shellcheck source=<relative path>` directive right above it.
+  `# shellcheck source=` directive right above it, naming the file the same
+  way.
   - Without one, ShellCheck can't follow the file and reports
     [SC1090](https://www.shellcheck.net/wiki/SC1090).
 - The logging library (`bash-logger`) lives outside this repo.
@@ -601,11 +617,11 @@ function and ends like this:
 # Run as a script, nothing has loaded the bootstrap yet, and the files below
 # need its `import`. Sourced, the caller has loaded it already.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-  # shellcheck source=../lib/bashkit/os/bk-bootstrap.sh
+  # shellcheck source=os/bk-bootstrap.sh
   . "${BASH_SOURCE[0]%/*}/../lib/bashkit/os/bk-bootstrap.sh"
 fi
 
-# shellcheck source=../lib/bashkit/os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

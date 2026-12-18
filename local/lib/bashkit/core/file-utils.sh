@@ -3,10 +3,10 @@
 # File-reading helpers: read a file (or stdin) into memory, with or without
 # preserving trailing newlines, and parse a file's extension.
 
-# shellcheck source=contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
-# shellcheck source=../os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

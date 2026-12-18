@@ -3,7 +3,7 @@
 # Thin, operand-validated wrappers around `virsh` storage pool/volume
 # subcommands.
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
 

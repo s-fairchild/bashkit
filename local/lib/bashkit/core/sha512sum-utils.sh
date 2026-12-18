@@ -2,10 +2,10 @@
 #
 # Wraps the real `sha512sum` coreutils binary with stdin-driven generate/check helpers.
 
-# shellcheck source=contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
-# shellcheck source=../os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

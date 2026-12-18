@@ -10,7 +10,7 @@
 # so a script that imports this file can start the logger without importing
 # os/logger.sh itself.
 
-# shellcheck source=../os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

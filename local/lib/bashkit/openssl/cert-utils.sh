@@ -3,11 +3,11 @@
 # ECC private-key and self-signed-certificate generation helpers built on
 # openssl: openssl::private_key_gen, openssl::self_signed_cert_gen.
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
 
-# shellcheck source=../os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

@@ -13,10 +13,10 @@
 # trap if it has one, so otherwise it would fire again when the caller
 # returns, where the function's xtrace state variable is gone.
 
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
-# shellcheck source=../os/logger.sh
+# shellcheck source=os/logger.sh
 . /dev/null
 import os/logger.sh
 

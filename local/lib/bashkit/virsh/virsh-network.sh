@@ -2,10 +2,10 @@
 #
 # Thin, operand-validated wrappers around `virsh` network subcommands.
 
-# shellcheck source=../core/boolean-utils.sh
+# shellcheck source=core/boolean-utils.sh
 . /dev/null
 import core/boolean-utils.sh
-# shellcheck source=../core/contract-utils.sh
+# shellcheck source=core/contract-utils.sh
 . /dev/null
 import core/contract-utils.sh
 

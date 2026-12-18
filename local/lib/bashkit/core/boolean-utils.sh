@@ -12,7 +12,7 @@
 # linting from another directory, follows that cycle until it runs out of
 # memory.
 
-# shellcheck source=../os/exceptions.sh
+# shellcheck source=os/exceptions.sh
 . /dev/null
 import os/exceptions.sh
 

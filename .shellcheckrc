@@ -1,9 +1,16 @@
 external-sources=true
-source-path=SCRIPTDIR
-check-sourced=true
+# A source directive names a file the way import does: a library file
+# relative to local/lib/bashkit (os/logger.sh), a wrapper relative to
+# local/ (bin/yq). SCRIPTDIR is the folder of the file ShellCheck was
+# started on, also in the files it follows, so these reach the two roots
+# from local/lib/bashkit/<dir>/ and from local/bin/ (docs/STYLEGUIDE.md §2.2).
+source-path=SCRIPTDIR/..
+source-path=SCRIPTDIR/../../..
+source-path=SCRIPTDIR/../lib/bashkit
 enable=require-variable-braces
 enable=require-double-brackets
 enable=deprecate-which
 enable=check-extra-masked-returns
 enable=quote-safe-variables
 enable=avoid-nullary-conditions
+

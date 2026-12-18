@@ -12,10 +12,10 @@
 # BASHKIT_VERBOSE and BASHKIT_QUIET with it), which follows the same rule.
 # Don't add others, since core/contract-utils.sh imports this file.
 
-# shellcheck source=exceptions.sh
+# shellcheck source=os/exceptions.sh
 . /dev/null
 import os/exceptions.sh
-# shellcheck source=../core/boolean-utils.sh
+# shellcheck source=core/boolean-utils.sh
 . /dev/null
 import core/boolean-utils.sh
 

@@ -94,7 +94,7 @@ declare -gi __bk__fd_length=$(( ${#__bk__fd_path} + 1 ))
 # harmless (docs/STYLEGUIDE.md §2.1). ${__bk__lib_path} and not
 # ${BASH_SOURCE[0]%/*}, for the reason given above.
 #
-# shellcheck source=exceptions.sh
+# shellcheck source=os/exceptions.sh
 . "${__bk__lib_path}/exceptions.sh"
 
 ###########################
