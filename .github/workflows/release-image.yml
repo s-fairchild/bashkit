@@ -1,0 +1,93 @@
+# Builds the container image (build/container/) when a GitHub release is
+# published, smoke-tests it, and pushes it to Docker Hub as
+# docker.io/steve51516/bashkit:<release tag>. If GitHub marks the release
+# Latest (not a prerelease, and the newest), it is pushed as :latest too.
+#
+# The repository needs, under Settings > Secrets and variables > Actions:
+#
+#   DOCKERHUB_USERNAME   variable: the Docker Hub account that pushes
+#   DOCKERHUB_TOKEN      secret: a Docker Hub access token for that account,
+#                        with Read & Write scope
+#
+# The steps run the same make targets as a local build (README.md,
+# "Container image").
+name: Release image
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+# One release at a time, so that two pushes of :latest can't land out of
+# order.
+concurrency:
+  group: release-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build, test and push the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Only the submodule the image needs, not the test/vendor/ ones.
+      # .gitmodules has SSH URLs, and the runner has no SSH key; bash-logger
+      # is public, so HTTPS needs none.
+      - name: Check out bash-logger
+        run: >-
+          git -c url.https://github.com/.insteadOf=git@github.com:
+          submodule update --init --depth 1 vendor/bash-logger
+
+      - name: Choose the image tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # An image tag is letters, digits, _, . and -, up to 128, and
+          # starts with neither . nor -.
+          tag_regex='^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'
+          if [[ ! "${RELEASE_TAG}" =~ ${tag_regex} ]]; then
+            echo "::error::Release tag ${RELEASE_TAG} can't be an image tag."
+            exit 1
+          fi
+
+          tags="${RELEASE_TAG}"
+          # A 404 when no release is marked Latest yet, e.g. when the only
+          # one is a prerelease.
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" \
+            --jq .tag_name 2> /dev/null)" || latest=""
+          if [[ "${latest}" == "${RELEASE_TAG}" ]]; then
+            tags+=" latest"
+          fi
+
+          echo "Image tags: ${tags}"
+          echo "IMAGE_TAGS=${tags}" >> "${GITHUB_ENV}"
+
+      - name: Build
+        run: make image-build IMAGE_TAGS="${IMAGE_TAGS}"
+
+      - name: Smoke-test
+        run: make image-test IMAGE_TAGS="${IMAGE_TAGS}"
+
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          : "${DOCKERHUB_USERNAME:?is not set; add it as a repository variable}"
+          : "${DOCKERHUB_TOKEN:?is not set; add it as a repository secret}"
+          printf '%s' "${DOCKERHUB_TOKEN}" \
+            | podman login docker.io \
+              --username "${DOCKERHUB_USERNAME}" --password-stdin
+
+      - name: Push
+        run: make image-push IMAGE_TAGS="${IMAGE_TAGS}"

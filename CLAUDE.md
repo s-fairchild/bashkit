@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-`bashkit` (github.com:s-fairchild/bashkit.git) is a standalone library of reusable bash functions and containerized-command wrappers. It has its own git history and is consumed as a **vendored git submodule** by other projects (e.g. at `hack/vendor/bashkit/` inside the `forge` repo). There is no build step or package manifest here; every file is plain bash, sourced directly or run as a wrapper executable.
+`bashkit` (github.com:s-fairchild/bashkit.git) is a standalone library of reusable bash functions and containerized-command wrappers. It has its own git history and is consumed as a **vendored git submodule** by other projects (e.g. at `hack/vendor/bashkit/` inside the `forge` repo). The library has no build step or package manifest; every file is plain bash, sourced directly or run as a wrapper executable. `build/` holds the release artifacts built from it: today only the container image (`build/container/`), with other install packages to come, each in its own subdirectory.
 
 ## Style guide
 
@@ -31,10 +31,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Structure
 
 ```
+.github/workflows/      # release-image.yml: on a published GitHub release, make image-build/image-test/image-push
 .bashkit/               # shipped bash-logger configs: logging-{dev,test,ci,staging,prod}.conf
 .envrc                  # direnv: BASHKIT_ENV defaults to dev, BASHKIT_LOG_DIR to .log/ (the file is ${BASHKIT_ENV}.log, named at logger init)
 .log/                   # local log files; only its .gitignore is tracked
 vendor/bash-logger/     # bash-logger submodule (the logging API every file depends on)
+build/                  # release artifacts, one subdirectory each
+  container/            # Containerfile (docker.io/steve51516/bashkit) and smoke-test.sh (make image-test)
 test/                   # bats suites: test_helper.bash (shared setup), coverage.sh (kcov wrapper),
                         #   bin/<name>.bats (local/bin/<name>), lib/<dir>/<file>.bats (local/lib/bashkit/<dir>/<file>.sh),
                         #   lib/sourcing.bats (every file can be sourced again without changing anything),
@@ -75,6 +78,12 @@ make install
 ```
 
 Copies `local/bin/*` to `~/.local/bin/` and recursively installs `local/lib/bashkit/**` (mode 644) into `~/.local/lib/bashkit/`, preserving subdirectories. It also copies `.bashkit/*.conf` into `${XDG_CONFIG_HOME:-~/.config}/bashkit/`, skipping any file already there so local edits survive (delete a file to get the shipped version again). Installed copies find `bash-logger` at `~/.local/lib/bash-logger/`, `/usr/local/lib/bash-logger/`, or `/usr/lib/bash-logger/` (see *Sourcing and paths*); `make install` doesn't install it.
+
+`PREFIX` (default `~/.local`), `CONFDIR` (default `${XDG_CONFIG_HOME:-~/.config}/bashkit`) and `DESTDIR` relocate the install when set on the command line; they are plain `=` assignments, so an exported `PREFIX` doesn't move it. Wrappers always go to `$PREFIX/bin` and libraries to `$PREFIX/lib/bashkit`, because `core/bin-utils.sh` imports the wrappers at `../../../bin`. Packaging builds on this: the container image runs `make install DESTDIR=/rootfs PREFIX=/usr/local CONFDIR=/usr/local/etc/bashkit`.
+
+## Container image
+
+`make image-build` builds `build/container/Containerfile` with podman from the repo root, with a second build context, `bash-logger`, set to `BASH_LOGGER_DIR` (default the `vendor/bash-logger` submodule, which must be checked out). The build stage installs `bash coreutils-single glibc-minimal-langpack` (plus `IMAGE_EXTRA_PACKAGES`) from `registry.fedoraproject.org/fedora:${FEDORA_VERSION}` (default `latest`, the newest stable release) into `/rootfs` with `dnf --installroot`, runs `make install` into it, and adds `logging.sh` at `/usr/local/lib/bash-logger/`; the final stage is `FROM scratch` with that one directory. So the build stage copies only `Makefile`, `.bashkit/` and `local/`: anything `make install` reads at parse time must work without `build/` or `test/` (why `LINT_FILES` is a deferred `=`). `make image-test` pipes `build/container/smoke-test.sh` into the image with `BASHKIT_ENV=ci`; `make image-push` pushes every tag in `IMAGE_TAGS` (default `git describe --tags --always --dirty`). `.github/workflows/release-image.yml` runs the three on `release: published` with `IMAGE_TAGS="<release tag>"`, plus `latest` when GitHub marks that release Latest, and logs in with the `DOCKERHUB_USERNAME` variable and `DOCKERHUB_TOKEN` secret. README *Container image* documents use.
 
 ## Linting and validation
 

@@ -8,8 +8,9 @@ help: ## Show this help message
 
 # Every shell file: libs, tests and helpers by extension, wrappers by
 # location (no extension). Not test/vendor/, the bats submodules, which
-# have their own lint tooling.
-LINT_FILES := $(shell find local test -path test/vendor -prune -o -type f \
+# have their own lint tooling. Expanded only by `make lint`, since the
+# image build runs `make install` without build/ or test/.
+LINT_FILES = $(shell find build local test -path test/vendor -prune -o -type f \
 	\( -name '*.sh' -o -name '*.bash' -o -name '*.bats' -o -path 'local/bin/*' \) \
 	-print | sort)
 
@@ -65,22 +66,100 @@ gitleaks-report: ## Scan the full git history for secrets with gitleaks (podman)
 
 .PHONY: gitleaks-report
 
-install: ## Install local/bin and local/lib/bashkit into ~/.local, and .bashkit/ configs into ~/.config/bashkit
-	mkdir -p ~/.local/bin
-	install -v -t ~/.local/bin/ local/bin/*
+# Where `make install` puts files. The defaults install for the current
+# user; the container image (and later, packages) set them on the command
+# line:
+#
+#   make install DESTDIR=/rootfs PREFIX=/usr/local CONFDIR=/usr/local/etc/bashkit
+#
+# Wrappers go in $(PREFIX)/bin and libraries in $(PREFIX)/lib/bashkit. The
+# two can't be split up: core/bin-utils.sh imports the wrappers from
+# ../../../bin relative to itself. The shell expands CONFDIR, so the
+# default follows XDG_CONFIG_HOME. DESTDIR goes in front of every path, and
+# isn't part of the layout the files find each other by.
+PREFIX = $(HOME)/.local
+CONFDIR = $${XDG_CONFIG_HOME:-$${HOME}/.config}/bashkit
+DESTDIR =
+
+install: ## Install local/bin and local/lib/bashkit into ~/.local, and .bashkit/ configs into ~/.config/bashkit (PREFIX, CONFDIR, DESTDIR move them)
+	bin_dir="$(DESTDIR)$(PREFIX)/bin"
+	lib_dir="$(DESTDIR)$(PREFIX)/lib/bashkit"
+	config_dir="$(DESTDIR)$(CONFDIR)"
+
+	mkdir -p "$${bin_dir}" || exit
+	install -v -t "$${bin_dir}/" local/bin/* || exit
 
 	while IFS= read -r -d '' file; do
-	  install -v -Dm644 "$${file}" "$${HOME}/.local/lib/bashkit/$${file#local/lib/bashkit/}"
+	  install -v -Dm644 "$${file}" "$${lib_dir}/$${file#local/lib/bashkit/}" || exit
 	done < <(find local/lib/bashkit -type f -print0)
 
 	# Never overwrite an installed config: it may hold local edits. Delete
 	# it and re-run `make install` to pick up the shipped version.
-	config_dir="$${XDG_CONFIG_HOME:-$${HOME}/.config}/bashkit"
 	while IFS= read -r -d '' file; do
 	  dest="$${config_dir}/$${file#.bashkit/}"
 	  if [[ -e "$${dest}" ]]; then
 	    echo "kept existing '$${dest}'"
 	  else
-	    install -v -Dm644 "$${file}" "$${dest}"
+	    install -v -Dm644 "$${file}" "$${dest}" || exit
 	  fi
 	done < <(find .bashkit -type f -name '*.conf' -print0)
+
+.PHONY: install
+
+# The container image, docker.io/steve51516/bashkit (build/container/).
+# Set any of these on the command line, e.g.
+#
+#   make image-build image-test IMAGE_TAGS="v1.2.0 latest"
+#
+# IMAGE_TAGS are the tags image-build gives the image and image-push
+# pushes; the first one is also its version label. FEDORA_VERSION is the
+# registry.fedoraproject.org/fedora tag its packages come from (latest: the
+# newest stable release). IMAGE_EXTRA_PACKAGES are Fedora packages to add,
+# e.g. "jq openssl". BASH_LOGGER_DIR is the bash-logger checkout that
+# logging.sh comes from.
+IMAGE_REPO = docker.io/steve51516/bashkit
+IMAGE_TAGS = $(or $(shell git describe --tags --always --dirty 2> /dev/null),dev)
+BUILD_CONTAINER_DIR = build/containers
+BUILD_CONTAINER_CONTEXT_DIR_BASHKIT = $(BUILD_CONTAINER_DIR)/bashkit
+BASH_LOGGER_DIR = vendor/bash-logger
+
+image_ref = $(IMAGE_REPO):$(firstword $(IMAGE_TAGS))
+
+# $(call containerfile_args,DIR): a --file option for each of DIR's
+# Containerfiles: `Containerfile`, `Containerfile-*`, or both. podman joins
+# them in the order given and a stage must come after the ones it uses, so
+# they are sorted by name: number them (Containerfile-01.fetch, ...).
+containerfile_args = $(addprefix --file ,$(or \
+	$(sort $(wildcard $(1)/Containerfile $(1)/Containerfile-*)), \
+	$(error no Containerfile in $(1))))
+
+image-build: ## Build the container image (build/container/), tagged with each of IMAGE_TAGS
+	if [[ ! -f "$(BASH_LOGGER_DIR)/logging.sh" ]]; then
+	  echo "$(BASH_LOGGER_DIR)/logging.sh not found; run: git submodule update --init $(BASH_LOGGER_DIR)" >&2
+	  exit 1
+	fi
+	bash_logger_version="$$(sed -n 's/.*BASH_LOGGER_VERSION="\([^"]*\)".*/\1/p' \
+	  "$(BASH_LOGGER_DIR)/logging.sh")"
+	podman build \
+	  --pull=newer \
+	  $(call containerfile_args,$(BUILD_CONTAINER_CONTEXT_DIR_BASHKIT)) \
+	  --build-context "bash-logger=$(BASH_LOGGER_DIR)" \
+	  --build-arg-file $(BUILD_CONTAINER_CONTEXT_DIR_BASHKIT)/argfile.conf \
+	  --label "org.opencontainers.image.version=$(firstword $(IMAGE_TAGS))" \
+	  --label "org.opencontainers.image.revision=$$(git rev-parse HEAD 2> /dev/null)" \
+	  --label "org.opencontainers.image.created=$$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+	  --label "io.github.s-fairchild.bash-logger.version=$${bash_logger_version}" \
+	  $(foreach tag,$(IMAGE_TAGS),--tag "$(IMAGE_REPO):$(tag)") \
+	  .
+
+# Fed to bash on stdin, so nothing is mounted into the container.
+image-test: ## Smoke-test the image built for the first of IMAGE_TAGS (build/container/smoke-test.sh)
+	podman run --rm -i --network=none --env BASHKIT_ENV=ci \
+	  "$(image_ref)" bash -s < $(BUILD_CONTAINER_CONTEXT_DIR_BASHKIT)/smoke-test.sh
+
+image-push: ## Push the image's IMAGE_TAGS to docker.io; log in first (podman login docker.io)
+	for tag in $(IMAGE_TAGS); do
+	  podman push "$(IMAGE_REPO):$${tag}" || exit
+	done
+
+.PHONY: image-build image-test image-push
