@@ -79,7 +79,7 @@ core::yq() {
     fi
   fi
 
-  printf "%s" "${_cmd_output[*]}"
+  printf "%s\n" "${_cmd_output[*]}"
 }
 
 # Run as a script, nothing has loaded the bootstrap yet, and the files below
