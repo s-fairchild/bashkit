@@ -6,9 +6,6 @@ import core/contract-utils.sh
 # shellcheck source=bin/yq
 . /dev/null
 import ../../../bin/yq
-# shellcheck source=os/logger.sh
-. /dev/null
-import os/logger.sh
 
 core::yq_validate_output() {
   log_debug "Starting ${FUNCNAME[0]}($(IFS=' '; echo "$*"))"
