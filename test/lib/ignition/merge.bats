@@ -8,6 +8,8 @@
 # test itself, so the status those substitutions mask hides nothing.
 # shellcheck disable=SC2312
 
+# shellcheck source=../../test_helper.bash
+. /dev/null
 load '../../test_helper'
 
 setup() {
@@ -92,7 +94,7 @@ ignition::gen deploy/root.bu
 CASE
   assert_failure 1
   assert_stderr_line --index 1 'error: unknown key'
-  assert_stderr_line --index 2 '[ERROR] ignition::gen() failed to compile butane config into JSON: deploy/root.bu'
+  assert_stderr_line --index 2 '[ERROR] ignition::gen() - Exception: ignition::gen() failed to compile butane config into JSON: deploy/root.bu'
 
   unstub podman
 }
@@ -177,9 +179,9 @@ CASE
   assert_success
   assert_output 'status=1'
   assert_stderr_line --index 1 \
-    '[ERROR] ignition::gen() failed to compile butane config into JSON: deploy/sub.bu'
+    '[ERROR] ignition::gen() - Exception: ignition::gen() failed to compile butane config into JSON: deploy/sub.bu'
   assert_stderr_line --index 2 \
-    '[ERROR] ignition::merge_compile_entry() failed to compile butane merge config entry into JSON: deploy/sub.bu'
+    '[ERROR] Stack trace (most recent call first):'
 
   unstub podman
 }
@@ -205,10 +207,9 @@ printf '%s\n' "${result}"
 CASE
   assert_success
   assert_output '{"final":true}'
-  assert_stderr_line --index 1 \
-    '[INFO] Generating final main ignition config...'
-  assert_stderr_line --index 3 \
-    --partial '[INFO] Config ok. Config size: '
+  # ignore "[SENSITIVE] 'podman' 'run'..." lines
+  assert_stderr_line --index 2 '[INFO] Generating final main ignition config...'
+  assert_stderr_line --index 4 --partial '[INFO] Config ok. Config size: '
 
   # What the final butane run was given.
   run jq -r '.ignition.config.merge[0].inline' "${TEST_DIR}/merged.json"
@@ -228,7 +229,8 @@ ignition::gen_config_merge_inlines deploy/main.bu result
 CASE
   assert_failure 1
   # assert_stderr_line '[ERROR] file not found: deploy/main.bu'
-  assert_stderr_line --index 0 '[ERROR] butane config file not found: deploy/main.bu'
+  assert_stderr_line --index 0 \
+    '[ERROR] ignition::gen_config_merge_inlines() - Exception: butane config file not found: deploy/main.bu'
 }
 
 @test "gen_config_merge_inlines: yq can't read the file" {
@@ -243,8 +245,8 @@ mkdir deploy
 ignition::gen_config_merge_inlines deploy/main.bu result
 CASE
   assert_failure 1
-  assert_stderr_line --index 0 'Error: bad file'
-  assert_stderr_line --index 1 '[ERROR] failed to parse config json from: deploy/main.bu'
+  assert_stderr_line --partial --index 0 "[SENSITIVE] 'podman' 'run'"
+  assert_stderr_line --index 1 'Error: bad file'
 
   unstub podman
 }

@@ -4,6 +4,7 @@ external-sources=true
 # local/ (bin/yq). SCRIPTDIR is the folder of the file ShellCheck was
 # started on, also in the files it follows, so these reach the two roots
 # from local/lib/bashkit/<dir>/ and from local/bin/ (docs/STYLEGUIDE.md §2.2).
+source-path=SCRIPTDIR
 source-path=SCRIPTDIR/..
 source-path=SCRIPTDIR/../../..
 source-path=SCRIPTDIR/../lib/bashkit

@@ -13,6 +13,8 @@
 # test itself, so the status those substitutions mask hides nothing.
 # shellcheck disable=SC2312
 
+# shellcheck source=../../test_helper.bash
+. /dev/null
 load '../../test_helper'
 
 setup_file() {

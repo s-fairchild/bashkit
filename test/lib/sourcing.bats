@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck shell=bash
 #
 # Tests for the rule that every library file and wrapper can be sourced any
 # number of times, and that a second source changes nothing
@@ -8,6 +9,8 @@
 # test itself, so the status those substitutions mask hides nothing.
 # shellcheck disable=SC2312
 
+# shellcheck source=../test_helper.bash
+. /dev/null
 load '../test_helper'
 
 setup() {

@@ -7,6 +7,8 @@
 # test itself, so the status those substitutions mask hides nothing.
 # shellcheck disable=SC2312
 
+# shellcheck source=../test_helper.bash
+. /dev/null
 load '../test_helper'
 
 setup() {
@@ -68,6 +70,7 @@ declare -F core::yq
 CASE
   assert_success
   assert_output 'core::yq'
+  # shellcheck disable=SC2119
   refute_stderr
 
   unstub podman
@@ -91,7 +94,7 @@ CASE
 
   XTRACE=maybe bin_run yq '.kind'
   assert_success
-  refute_stderr
+  assert_stderr_line --partial --index 0 "[SENSITIVE] 'podman' 'run'"
 
   unstub podman
 }
