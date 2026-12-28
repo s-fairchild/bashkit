@@ -1,8 +1,9 @@
 # bashkit
 
 A standalone library of reusable bash functions and containerized-command
-wrappers. There is no build step or package manifest — every
-file is plain bash, sourced directly or run as a wrapper executable.
+wrappers. The library has no build step or package manifest — every
+file is plain bash, sourced directly or run as a wrapper executable. It is
+also published as a [container image](#container-image).
 
 `bashkit` is designed to be **vendored as a git submodule** into a consuming
 project (e.g. under `hack/vendor/bashkit/`). Every file here depends on the
@@ -240,6 +241,218 @@ is never overwritten, so local edits survive; delete it and re-run
 
 `make install` doesn't install `bash-logger`. Installed copies look for it in
 `~/.local/lib/bash-logger/` or `/usr/local/lib/bash-logger/`.
+
+To install somewhere else, set `PREFIX` (wrappers go in `$PREFIX/bin`,
+libraries in `$PREFIX/lib/bashkit`), `CONFDIR` (the configs), and
+`DESTDIR` (a staging directory put in front of both) on the command line.
+The container image installs this way:
+
+```bash
+make install DESTDIR=/rootfs PREFIX=/usr/local CONFDIR=/usr/local/etc/bashkit
+```
+
+## Container image
+
+[`docker.io/steve51516/bashkit`](https://hub.docker.com/r/steve51516/bashkit)
+holds bashkit, the bash-logger it is tested against (the `vendor/bash-logger`
+submodule), and bash and coreutils from the newest stable Fedora release, on
+a root file system with nothing else in it: about 26 MB, a 10 MB download.
+Publishing a GitHub release pushes it as `:<release tag>`, and the release
+GitHub marks Latest also as `:latest`. The examples use `:latest`; pin a
+release tag in anything that depends on the image.
+
+| Path | Contents |
+| --- | --- |
+| `/usr/local/lib/bashkit/` | The libraries. Scripts source `/usr/local/lib/bashkit/os/bk-bootstrap.sh` |
+| `/usr/local/lib/bash-logger/logging.sh` | bash-logger, where `os::logger_init` finds it |
+| `/usr/local/etc/bashkit/` | The shipped `logging-<env>.conf` files |
+| `/usr/local/bin/` | The `local/bin/*` wrappers |
+
+The image runs `bash` as root in `/work`, with `LANG=C.UTF-8`. It has no
+package manager, and no time zone data, so log times are UTC.
+
+Libraries that need only bash and coreutils work as they are: `array`,
+`core` (except `yq-utils` and `bin-utils`, which call the wrappers), `os`,
+and `k3s`, which makes tokens with `tr`, since the image has no `openssl`.
+The rest call commands the image doesn't have: podman (`podman`,
+`ignition`, and the `coreos-installer`, `envsubst` and `yq` wrappers),
+`virsh`, `kubectl` and `kustomize` (`kube`), `openssl`, `jq`
+(`ignition/merge`), and flatpak (`bw`). [Building on the
+image](#building-on-the-image) shows how to add them. Docker runs every
+example the same way as podman.
+
+### Running scripts
+
+The examples share this image name and `hello.sh`:
+
+```bash
+image=docker.io/steve51516/bashkit:latest
+
+cat > hello.sh <<'EOF'
+#!/bin/bash
+#
+# Greets someone it knows, through bashkit's logger.
+
+. /usr/local/lib/bashkit/os/bk-bootstrap.sh
+import os/logger array/contains
+
+os::logger_init
+
+if array::contains "${1:-}" alice bob; then
+  log_info "hello, ${1}"
+else
+  log_warn "who is '${1:-}'?"
+fi
+EOF
+chmod +x hello.sh
+```
+
+Check the bash version:
+
+```bash
+podman run --rm "${image}" bash --version
+```
+
+Run a script from the current directory, mounted read-only at `/work` (`Z`
+relabels it for SELinux):
+
+```bash
+podman run --rm -v "${PWD}:/work:ro,Z" "${image}" ./hello.sh alice
+# 2026-12-24 07:13:43 [INFO] [hello.sh] hello, alice
+```
+
+Send it on stdin, with nothing mounted:
+
+```bash
+podman run --rm -i "${image}" bash -s bob < hello.sh
+```
+
+Run a one-off command. Logs go to stderr, so only the token reaches the
+file:
+
+```bash
+podman run --rm --network=none "${image}" bash -c '
+  . /usr/local/lib/bashkit/os/bk-bootstrap.sh
+  import os/logger k3s
+  os::logger_init
+  k3s::token_gen
+' > k3s-token
+```
+
+### Logging in the container
+
+Every variable in [Logging configuration](#logging-configuration) works,
+passed with `-e`. Pick a shipped config and turn on debug output:
+
+```bash
+podman run --rm -e BASHKIT_ENV=staging -e BASHKIT_VERBOSE=true \
+  -v "${PWD}:/work:ro,Z" "${image}" ./hello.sh alice
+```
+
+`prod` turns on journal logging. The image has no `logger` command or
+journal, so bash-logger warns once and logs to stderr only.
+
+Use your own config: mount its directory and point `BASHKIT_LOG_CONFIG_DIR`
+at it (or name one file with `BASHKIT_LOG_CONFIG`). A file mounted in
+`/etc/bashkit/` also overrides the shipped one of the same name.
+
+```bash
+mkdir -p logging
+printf '[logging]\nformat = [%%l] %%m\njournal = false\n' > logging/logging-prod.conf
+
+podman run --rm -e BASHKIT_ENV=prod \
+  -v "${PWD}/logging:/config:ro,Z" -e BASHKIT_LOG_CONFIG_DIR=/config \
+  -i "${image}" bash -s alice < hello.sh
+# [INFO] hello, alice
+```
+
+Keep a log file on the host. Rootless podman maps the container's root to
+you, so the file is yours; under Docker, add `--user "$(id -u):$(id -g)"`
+for that.
+
+```bash
+mkdir -p logs
+podman run --rm -e BASHKIT_ENV=staging \
+  -v "${PWD}/logs:/logs:Z" -e BASHKIT_LOG_DIR=/logs \
+  -i "${image}" bash -s alice < hello.sh
+cat logs/staging.log
+```
+
+### Building on the image
+
+Use it as the base of an image for your own script:
+
+```dockerfile
+FROM docker.io/steve51516/bashkit:latest
+COPY hello.sh /usr/local/bin/hello
+ENTRYPOINT ["hello"]
+```
+
+```bash
+podman build -t hello . && podman run --rm hello alice
+```
+
+To use tools the image doesn't have, copy bashkit into an image that has
+them. Everything bashkit adds is under `/usr/local/`:
+
+```dockerfile
+FROM registry.fedoraproject.org/fedora-minimal:45
+RUN dnf -y install jq openssl && dnf clean all
+COPY --from=docker.io/steve51516/bashkit:latest /usr/local/ /usr/local/
+```
+
+Or, from a checkout, build the image with more Fedora packages in it
+(51 MB with these two):
+
+```bash
+git submodule update --init vendor/bash-logger
+make image-build IMAGE_EXTRA_PACKAGES="jq openssl" IMAGE_TAGS=jq-openssl
+```
+
+### In CI
+
+A GitHub Actions step that runs a script from the checked-out repo:
+
+```yaml
+- name: Run checks
+  run: >-
+    docker run --rm -e BASHKIT_ENV=ci -v "${PWD}:/work"
+    docker.io/steve51516/bashkit:latest ./ci/check.sh
+```
+
+### Building and publishing
+
+The image is built from [`build/container/Containerfile`](build/container/Containerfile)
+with podman, from the repo root. It needs the bash-logger submodule:
+
+```bash
+git submodule update --init vendor/bash-logger
+make image-build    # build, tagged with `git describe`
+make image-test     # run build/container/smoke-test.sh in it
+make image-push     # push the tags (podman login docker.io first)
+```
+
+Set these on the command line, e.g. `make image-build image-test IMAGE_TAGS="v1.2.0 latest"`:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `IMAGE_TAGS` | `git describe --tags --always --dirty` | Tags to build and push; the first is also the version label |
+| `IMAGE_REPO` | `docker.io/steve51516/bashkit` | Where the tags point |
+| `FEDORA_VERSION` | `latest` | The `registry.fedoraproject.org/fedora` tag the packages come from |
+| `IMAGE_EXTRA_PACKAGES` | none | More Fedora packages for the image |
+| `BASH_LOGGER_DIR` | `vendor/bash-logger` | The bash-logger checkout `logging.sh` comes from |
+
+Publishing a GitHub release runs
+[`.github/workflows/release-image.yml`](.github/workflows/release-image.yml),
+which does the same three steps with the release's tag. It needs a
+`DOCKERHUB_USERNAME` repository variable and a `DOCKERHUB_TOKEN` repository
+secret (a Docker Hub access token with Read & Write scope). The bash-logger
+version in the image is in its labels:
+
+```bash
+podman image inspect "${image}" \
+  --format '{{index .Labels "io.github.s-fairchild.bash-logger.version"}}'
+```
 
 ## Conventions
 

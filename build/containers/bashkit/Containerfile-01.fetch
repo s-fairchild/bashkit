@@ -1,0 +1,37 @@
+# bashkit container image: Fedora's bash and coreutils, bashkit's libraries
+# and wrappers, and bash-logger, on an otherwise empty root file system.
+#
+# `make image-build` builds it. The build context is the repo root, and a
+# second context named `bash-logger` is the bash-logger checkout that
+# logging.sh comes from (the vendor/bash-logger submodule unless
+# BASH_LOGGER_DIR names another):
+#
+#   podman build -f build/container/Containerfile \
+#     --build-context bash-logger=vendor/bash-logger .
+#
+# The build stage installs the packages into /rootfs with dnf --installroot,
+# so the image holds them and their dependencies, without dnf, rpm or the
+# rest of a Fedora base image. There is no package manager in it: add
+# packages with EXTRA_PACKAGES, or copy bashkit into an image that has one
+# (README.md, "Container image").
+
+# A registry.fedoraproject.org/fedora tag. latest is the newest stable
+# release, so the image gets the newest bash a stable Fedora ships.
+ARG FEDORA_VERSION=45
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS fetch
+ARG EXTRA_PACKAGES=""
+
+# make runs `make install` below; the rest goes into /rootfs.
+# coreutils-single is coreutils as one multi-call binary, and
+# glibc-minimal-langpack keeps glibc's locales to C.UTF-8. There are no weak
+# dependencies or docs. The rpm database stays, so image scanners can still
+# list the packages.
+RUN dnf -y install make \
+  && dnf -y \
+    --installroot=/rootfs \
+    --use-host-config \
+    --releasever="$(rpm -E %fedora)" \
+    --setopt=install_weak_deps=False \
+    --setopt=tsflags=nodocs \
+    install bash coreutils-single glibc-minimal-langpack ${EXTRA_PACKAGES} \
+  && rm -rf /rootfs/var/cache/* /rootfs/var/log/*

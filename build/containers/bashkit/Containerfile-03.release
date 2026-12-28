@@ -1,0 +1,11 @@
+FROM scratch
+COPY --from=builder /rootfs/ /
+
+LABEL org.opencontainers.image.title="bashkit" \
+  org.opencontainers.image.description="bash, coreutils, and the bashkit and bash-logger libraries" \
+  org.opencontainers.image.source="https://github.com/s-fairchild/bashkit" \
+  org.opencontainers.image.url="https://hub.docker.com/r/steve51516/bashkit"
+
+ENV LANG=C.UTF-8
+WORKDIR /work
+CMD ["bash"]
