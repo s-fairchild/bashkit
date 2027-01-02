@@ -82,17 +82,11 @@ teardown() {
 @test "butane: -m must be a directory" {
   bashkit_run ignition::butane -m "${TEST_DIR}/missing" main.bu
   assert_failure 1
-  assert_stderr_line --index 0 \
-    "[ERROR] ignition::butane() - Exception: directory not found: ${TEST_DIR}/${TEST_CASE_DIR}missing"
-  assert_stderr_line --index 1 \
-    "[ERROR] Stack trace (most recent call first):"
-  assert_stderr_line --index 2 \
-    "[ERROR]   at os::throw (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/os/exceptions.sh:168)"
-  assert_stderr_line --index 3 \
-    "[ERROR]   at ignition::butane (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/ignition/butane.sh:96)"
-  assert_stderr_line --index 4 \
-    --partial \
-    "[ERROR]   at main (${TEST_DIR}"
+  assert_stderr_line --index 0 "[ERROR] ignition::butane() - Exception: directory not found: ${TEST_DIR}/${TEST_CASE_DIR}missing"
+  assert_stderr_line --index 1 "[ERROR] Stack trace (most recent call first):"
+  assert_stderr_line --index 2 "[ERROR]   at os::throw (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/os/exceptions.sh:168)"
+  assert_stderr_line --index 3 "[ERROR]   at ignition::butane (/home/steven/src/github/s-fairchild/bashkit/local/lib/bashkit/ignition/butane.sh:96)"
+  assert_stderr_line --index 4 --partial "[ERROR]   at main (${TEST_DIR}"
 }
 
 @test "butane: -m can only be given once" {
