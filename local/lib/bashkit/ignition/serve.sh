@@ -41,7 +41,7 @@ Remaining arguments are passed through to the nginx container.
 USAGE
 }
 
-# serve()
+# ignition::serve()
 #
 # Launches a containerized nginx server for serving ignition configs over HTTPS.
 #
@@ -180,11 +180,19 @@ ignition::serve() {
   # https://images.redhat.com/?name=nginx&version=latest
   local -r image="registry.access.redhat.com/hi/nginx:latest"
 
-  if ! podman run \
-    "${podman_run_options[@]}" \
-    "${image}" \
-    "$@"; then
+  local -ar _cmd=(
+    "podman"
+    "run"
+    "${podman_run_options[@]}"
+    "${image}"
+    "$@"
+  )
 
-    os::throw "podman run command failed." || return
+  log_info "Starting container..."
+  local -a _cmd_output
+  if ! _cmd_output="$("${_cmd[@]}")"; then
+    os::throw "${_cmd_output[*]}" || return
+  else
+    log_info "${_cmd_output[*]}"
   fi
 }
